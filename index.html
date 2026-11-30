@@ -4,15 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Pengurusan Rumah Pekerja - LP2</title>
-  <!-- html2canvas: gambar pelan untuk laporan PDF -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <!-- Firebase (compat SDK) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <!-- QR code generator (MIT, bundled in this repo) -->
-  <script src="qrcode.js?v=1"></script>
-  <script src="config.js?v=1"></script>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" crossorigin>
+  <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin>
+  <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin>
 
   <style>
 :root{--bg:#F3F5F9;--sf:#fff;--line:#E3E8EF;--ink:#0F172A;--mut:#64748B;--nav:#0B2545;--brand:#1D6FB8;--ok:#15803D;--warn:#B45309;--bad:#DC2626;--r:10px}
@@ -438,6 +434,11 @@ input:focus,select:focus{outline:2px solid rgba(29,111,184,.35);border-color:var
   <div id="qr-print"></div>
   <div id="report-print"></div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="qrcode.js?v=1"></script>
+  <script src="config.js?v=1"></script>
   <script>
     const GRID_SIZE = 20;
     const firebaseConfig = {
@@ -546,6 +547,19 @@ input:focus,select:focus{outline:2px solid rgba(29,111,184,.35);border-color:var
       document.getElementById('mapHeaderBtns').style.display = view === 'map' ? 'flex' : 'none';
       document.getElementById('tabMap').classList.toggle('active', view === 'map');
       renderAll();
+    }
+
+    /* html2canvas is only needed for the PDF export, so it is fetched on demand */
+    let h2cPromise = null;
+    function loadHtml2canvas() {
+      if (window.html2canvas) return Promise.resolve();
+      if (!h2cPromise) h2cPromise = new Promise((res, rej) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        sc.onload = res; sc.onerror = () => { h2cPromise = null; rej(new Error('html2canvas')); };
+        document.head.appendChild(sc);
+      });
+      return h2cPromise;
     }
 
     function renderAll() {
@@ -798,30 +812,31 @@ input:focus,select:focus{outline:2px solid rgba(29,111,184,.35);border-color:var
     function startCloudSync() {
       dbReady = true;
       db.ref('.info/connected').on('value', s => setSyncStatus(s.val() === true));
-      Promise.all([db.ref('elements').once('value'), db.ref('layoutNames').once('value')])
-        .then(([legacySnap, namesSnap]) => {
-          if (!namesSnap.val()) {
-            const u = { 'layoutNames/lp2': 'LP2' };
-            const legacy = legacySnap.val();
-            if (legacy) { u['layouts/lp2/elements'] = legacy; u['elements'] = null; }
-            return db.ref().update(u);
-          }
-        })
-        .then(() => {
-          db.ref('layoutNames').on('value', snap => {
-            layouts = snap.val() || {};
-            const ids = Object.keys(layouts);
-            if (!ids.length) return;
-            if (!currentLayoutId || !layouts[currentLayoutId]) {
-              currentLayoutId = ids[0];
-              localStorage.setItem('currentLayoutId_v1', currentLayoutId);
-            }
-            renderLayoutSelect();
-            if (listeningLayoutId !== currentLayoutId) attachElementsListener();
-          }, err => alert('Tiada kebenaran membaca data: ' + err.message));
-        })
-        .catch(err => alert('Gagal sambung ke Firebase: ' + err.message));
+      /* the last-used layout's buildings are requested at once, in parallel with the layout list */
+      if (currentLayoutId && listeningLayoutId !== currentLayoutId) attachElementsListener();
+      /* the layout list and the layout's buildings are requested straight away (no waiting for the old-data check) */
+      db.ref('layoutNames').on('value', snap => {
+        layouts = snap.val() || {};
+        const ids = Object.keys(layouts);
+        if (!ids.length) { migrateLegacyIfEmpty(); return; }
+        if (!currentLayoutId || !layouts[currentLayoutId]) {
+          currentLayoutId = ids[0];
+          localStorage.setItem('currentLayoutId_v1', currentLayoutId);
+        }
+        renderLayoutSelect();
+        if (listeningLayoutId !== currentLayoutId) attachElementsListener();
+      }, err => alert('Tiada kebenaran membaca data: ' + err.message));
       refreshImportButton();
+    }
+
+    /* only on a brand-new database: move the very old top-level 'elements' into layout LP2 */
+    function migrateLegacyIfEmpty() {
+      db.ref('elements').once('value').then(legacySnap => {
+        const u = { 'layoutNames/lp2': 'LP2' };
+        const legacy = legacySnap.val();
+        if (legacy) { u['layouts/lp2/elements'] = legacy; u['elements'] = null; }
+        return db.ref().update(u);
+      }).catch(err => alert('Gagal sambung ke Firebase: ' + err.message));
     }
 
     function attachElementsListener() {
@@ -2256,8 +2271,9 @@ input:focus,select:focus{outline:2px solid rgba(29,111,184,.35);border-color:var
 
         /* the pelan (map) as a picture, as in the old export; skipped quietly if it cannot be drawn */
         let mapImg = '';
-        if (targetId === 'all' && window.html2canvas) {
+        if (targetId === 'all') {
           try {
+            await loadHtml2canvas();
             const wasMapView = currentView === 'map';
             if (!wasMapView) { switchView('map'); resetView(); await new Promise(r => setTimeout(r, 50)); }
             const activeElem = document.querySelector('.element-box.active');
