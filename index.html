@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Pengurusan Rumah Pekerja - LP2</title>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
@@ -266,6 +266,33 @@ input:focus,select:focus{outline:2px solid rgba(29,111,184,.35);border-color:var
 .door-tile.st-rosak .dt-flag{color:var(--bad)}.door-tile.st-ganti .dt-flag{color:var(--warn)}
 .door-ov-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-top:6px}
 .door-ov-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+/* ===== Phone-friendly touch layer ===== */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row{touch-action:manipulation}
+@media(max-width:760px),(pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{font-size:16px!important}   /* stops iPhone zooming in when a box is tapped */
+  #app-header{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .icon-btn{width:44px;height:44px;font-size:20px}
+  #layoutSelect{min-height:42px;max-width:170px}
+  #headerSearch{min-height:44px}
+  .nav-dd-btn{min-height:42px}
+  .filter-chip{padding:10px 16px;font-size:13px}
+  .door-tab{padding:10px 15px;font-size:13px;min-width:44px;text-align:center}
+  .btn-close-modal{width:44px;height:44px;font-size:16px}
+  .btn-send{min-height:46px;font-size:13px}
+  .btn-action{min-height:48px;font-size:14px}
+  .item-row{padding:12px}
+  .item-header input[type=checkbox]{width:24px;height:24px}
+  .cond-chip{min-height:54px}
+  .modal-panel{max-height:92vh;max-height:92dvh}
+  .modal-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px}
+  .modal-nav{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .modal-nav .btn{min-height:48px;font-size:15px}
+  .fab-add{bottom:calc(24px + env(safe-area-inset-bottom));right:calc(20px + env(safe-area-inset-right));width:60px;height:60px}
+  #listScroll{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .building-card{min-height:72px}
+  .filter-chip,.door-tab,.btn-door-add,.btn-door-remove{min-height:44px}
+}
 </style>
 </head>
 <body>
