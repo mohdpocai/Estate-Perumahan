@@ -28,7 +28,7 @@ function buildRoomReport(item, door, di, layoutName) {
   const ker = DEFECT_CHECKLIST.filter(k => defects[k.key] && defects[k.key].status).map(k => {
     const e = defects[k.key];
     return '• ' + k.label + ' - ' + DEF_STATUS[defStatus(e)].l + (e.tarikh ? ' (' + e.tarikh + ')' : '') +
-      (e.catatan ? '\n   Catatan: ' + e.catatan : '') + (e.pihak ? '\n   Pihak bertindak: ' + e.pihak : '') + pics(e);
+      (e.catatan ? '\n   Catatan: ' + e.catatan : '') + pics(e);
   });
   const text = ['*LAPORAN BILIK* - ' + (layoutName || ''),
     '📍 *' + (item.name || 'Bangunan') + ' • ' + label + '*' + who,

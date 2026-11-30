@@ -219,7 +219,7 @@
         if (defFilter === 'aktif') { if (v.cat !== 'baru' && v.cat !== 'proses') return false; }
         else if (defFilter !== 'semua' && v.cat !== defFilter) return false;
         if (!q) return true;
-        return [v.r.building, v.r.door, v.r.penghuni, v.r.label, v.e.catatan, v.e.pihak, v.e.catatanTindakan].some(t => t && String(t).toLowerCase().includes(q));
+        return [v.r.building, v.r.door, v.r.penghuni, v.r.label, v.e.catatan, v.e.catatanTindakan].some(t => t && String(t).toLowerCase().includes(q));
       }).sort((a, b) => (b.e.tarikh || '').localeCompare(a.e.tarikh || ''));
 
       const sc = (k, label, n) => `<div class="sum-card ${defFilter === k ? 'on' : ''}" onclick="setDefFilter('${k}')"><b>${n}</b><span>${label}</span></div>`;
@@ -245,7 +245,7 @@
               <div style="text-align:right;"><span class="badge ${S.c}">${S.l}</span></div>
             </div>
             <div class="def-meta">${meta}${why ? `<br><span style="color:var(--warn);font-weight:600;">⚠ ${why}</span>` : (st === 'selesai' ? `<br><span style="color:var(--ok);font-weight:600;">✔ Dibaiki${e.tarikhSelesai ? ' pada ' + e.tarikhSelesai : ''} — dinyahtanda di bangunan, sedia untuk pemeriksaan seterusnya</span>` : '')}</div>
-            ${(e.pihak || e.catatanTindakan) ? `<div class="def-meta">${e.pihak ? '👷 ' + escapeHTML(e.pihak) : ''}${e.pihak && e.catatanTindakan ? ' • ' : ''}${e.catatanTindakan ? '📝 ' + escapeHTML(e.catatanTindakan) : ''}</div>` : ''}
+            ${e.catatanTindakan ? `<div class="def-meta">${e.catatanTindakan ? '📝 ' + escapeHTML(e.catatanTindakan) : ''}</div>` : ''}
             ${e.gambarTindakan ? `<div class="def-meta">Bukti tindakan:<br>${photoThumb(e.gambarTindakan, 'def-thumb')}</div>` : ''}
             <div class="def-actions">${canReopen ? `<button class="btn" onclick="reopenDefect('${r.id}')">↺ Buka Semula</button>` : ''}${del}</div>
           </div>`;
@@ -263,7 +263,6 @@
           </div>
           <div class="def-meta">${meta}</div>
           <div class="def-fields">
-            <input type="text" value="${escapeHTML(e.pihak || '')}" placeholder="Pihak bertindak / kontraktor" maxlength="60" onchange="setDefectField(${k}, 'pihak', this.value)">
             <input type="text" value="${escapeHTML(e.catatanTindakan || AUTO_NOTE[st])}" placeholder="Nota tindakan" maxlength="150" onchange="setDefectField(${k}, 'catatanTindakan', this.value)">
           </div>
           ${evidenceBlock(r.itemId, r.di, r.key, e)}

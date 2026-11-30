@@ -77,14 +77,14 @@ def collect(data, month):
                         if e and e.get('status'):
                             s['terbuka'] += is_open(e)
                             out['ker'].append([lname, bname, dname, nama, label, STATUS[def_status(e)], e.get('tarikh') or '',
-                                               e.get('catatan') or '', e.get('pihak') or '', e.get('tarikhSelesai') or ''])
+                                               e.get('catatan') or '', e.get('tarikhSelesai') or ''])
             else:
                 for key, label in (ROAD if el.get('category') == 'jalan' else DEFECTS):
                     e = (el.get('defects') or {}).get(key)
                     if e and e.get('status'):
                         s['terbuka'] += is_open(e)
                         out['ker'].append([lname, bname, '', '', label, STATUS[def_status(e)], e.get('tarikh') or '',
-                                           e.get('catatan') or '', e.get('pihak') or '', e.get('tarikhSelesai') or ''])
+                                           e.get('catatan') or '', e.get('tarikhSelesai') or ''])
         for rid, r in sorted((layout.get('defectLog') or {}).items(), key=lambda kv: (kv[1] or {}).get('tarikh') or ''):
             r = r or {}
             stat = def_status(r)
@@ -92,7 +92,7 @@ def collect(data, month):
             if stat != 'selesai' or any((d or '').startswith(month) for d in dates):
                 s['selesai'] += (stat == 'selesai' and (r.get('tarikhSelesai') or '').startswith(month))
                 out['rec'].append([lname, r.get('building') or '', r.get('door') or '', r.get('penghuni') or '', r.get('label') or '',
-                                   STATUS[stat], r.get('tarikh') or '', r.get('catatan') or '', r.get('pihak') or '',
+                                   STATUS[stat], r.get('tarikh') or '', r.get('catatan') or '',
                                    r.get('tarikhSelesai') or ''])
         out['summary'].append(s)
     return out
@@ -101,7 +101,7 @@ def collect(data, month):
 H_SUM = ['Layout', 'Bangunan', 'Bilik', 'Bilik berpenghuni', 'Barang direkod', 'Rosak', 'Perlu diganti / rosak',
          'Kerosakan belum selesai', 'Kerosakan selesai bulan ini']
 H_KEL = ['Layout', 'Bangunan', 'Pintu / Bilik', 'Penghuni', 'Barang', 'Keadaan', 'Tarikh']
-H_KER = ['Layout', 'Bangunan', 'Pintu / Bilik', 'Penghuni', 'Kerosakan', 'Status', 'Tarikh dilaporkan', 'Catatan', 'Pihak bertindak', 'Tarikh selesai']
+H_KER = ['Layout', 'Bangunan', 'Pintu / Bilik', 'Penghuni', 'Kerosakan', 'Status', 'Tarikh dilaporkan', 'Catatan', 'Tarikh selesai']
 
 
 def summary_rows(rows):
@@ -296,9 +296,9 @@ def make_pdf(data, month, c=None, photos=None):
             g = gallery([p for l, e in kel for p in pics_of(e, l)])
             if g: parts.append(g)
         if ker:
-            parts.append(table(['Kerosakan', 'Status', 'Tarikh', 'Catatan', 'Pihak bertindak', 'Tarikh selesai'],
-                               [[l, STATUS[def_status(e)], e.get('tarikh') or '', e.get('catatan') or '', e.get('pihak') or '', e.get('tarikhSelesai') or ''] for l, e in ker],
-                               (.2, .12, .1, .3, .16, .12)))
+            parts.append(table(['Kerosakan', 'Status', 'Tarikh', 'Catatan', 'Tarikh selesai'],
+                               [[l, STATUS[def_status(e)], e.get('tarikh') or '', e.get('catatan') or '', e.get('tarikhSelesai') or ''] for l, e in ker],
+                               (.22, .14, .12, .34, .18)))
             g = gallery([p for l, e in ker if (e.get('logId') or '') not in rec_ids for p in pics_of(e, l)])
             if g: parts.append(g)
             if any((e.get('logId') or '') in rec_ids and pics_of(e, l) for l, e in ker):
@@ -315,9 +315,9 @@ def make_pdf(data, month, c=None, photos=None):
             r = r or {}; any_rec = True
             place = ' • '.join(x for x in (names.get(lid, lid), r.get('building'), r.get('door')) if x) + (f' ({r["penghuni"]})' if r.get('penghuni') else '')
             parts = [Paragraph(esc(place + ' - ' + (r.get('label') or '')), h3),
-                     table(['Status', 'Tarikh dilaporkan', 'Catatan', 'Pihak bertindak', 'Catatan tindakan', 'Tarikh selesai'],
-                           [[STATUS[def_status(r)], r.get('tarikh') or '', r.get('catatan') or '', r.get('pihak') or '', r.get('catatanTindakan') or '', r.get('tarikhSelesai') or '']],
-                           (.12, .12, .28, .16, .2, .12))]
+                     table(['Status', 'Tarikh dilaporkan', 'Catatan', 'Catatan tindakan', 'Tarikh selesai'],
+                           [[STATUS[def_status(r)], r.get('tarikh') or '', r.get('catatan') or '', r.get('catatanTindakan') or '', r.get('tarikhSelesai') or '']],
+                           (.14, .14, .32, .22, .18))]
             g = gallery(pics_of(r, r.get('label') or 'Kerosakan'))
             if g: parts.append(g)
             el.append(KeepTogether(parts))
