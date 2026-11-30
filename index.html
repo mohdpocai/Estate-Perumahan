@@ -2503,8 +2503,17 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
       saveToStorage();
     }
     /* ===================== HEADER MENU ===================== */
-    function toggleMenu(ev) { ev.stopPropagation(); document.getElementById('navDdMenu').classList.remove('open'); document.getElementById('mainMenu').classList.toggle('open'); }
-    function toggleNavDd(ev) { ev.stopPropagation(); document.getElementById('mainMenu').classList.remove('open'); document.getElementById('navDdMenu').classList.toggle('open'); }
+    /* dropdowns are placed under their button but always kept fully on screen (phones) */
+    function placeMenu(menu, btn, alignRight) {
+      if (!menu.classList.contains('open')) return;
+      const r = btn.getBoundingClientRect(), vw = document.documentElement.clientWidth, m = 12;
+      const w = Math.min(260, vw - 2 * m);
+      let left = alignRight ? r.right - w : r.left;
+      left = Math.max(m, Math.min(left, vw - m - w));
+      Object.assign(menu.style, { position: 'fixed', top: Math.round(r.bottom + 6) + 'px', left: Math.round(left) + 'px', right: 'auto', width: w + 'px', maxHeight: (window.innerHeight - r.bottom - 20) + 'px', overflowY: 'auto' });
+    }
+    function toggleMenu(ev) { ev.stopPropagation(); const btn = ev.currentTarget, menu = document.getElementById('mainMenu'); document.getElementById('navDdMenu').classList.remove('open'); menu.classList.toggle('open'); placeMenu(menu, btn, true); }
+    function toggleNavDd(ev) { ev.stopPropagation(); const btn = ev.currentTarget, menu = document.getElementById('navDdMenu'); document.getElementById('mainMenu').classList.remove('open'); menu.classList.toggle('open'); placeMenu(menu, btn, false); }
     document.addEventListener('click', () => { document.getElementById('mainMenu').classList.remove('open'); document.getElementById('navDdMenu').classList.remove('open'); });
 
     /* ===================== INIT ===================== */
