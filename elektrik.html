@@ -56,11 +56,6 @@
     .ek-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
     .ek-bar>div{flex:1;min-width:140px}
     .ek-photo{max-width:100%;max-height:200px;border-radius:8px;margin-top:8px;display:none}
-    #ekMapBox{overflow:auto;background:#F8FAFC;border:1px solid var(--line);border-radius:var(--r);height:62vh;touch-action:pan-x pan-y}
-    #ekMapBox svg{display:block}
-    .ek-cell{cursor:pointer}
-    .ek-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 0}
-    .ek-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid #94A3B8}
     .ek-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:11px 18px;border-radius:30px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:200}
     .ek-toast.show{opacity:1}
     .hide{display:none!important}
@@ -87,8 +82,6 @@
       .ek-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
       .ek-bar>div{min-width:0}
       .ek-bar .ek-btn{min-height:44px}
-      #pg-pelan .ek-bar{grid-template-columns:1fr auto auto auto;align-items:end}
-      #ekMapBox{height:calc(100dvh - 330px);min-height:340px}
       .sum-row{grid-template-columns:repeat(3,1fr)!important;gap:6px}
       .sum-card{padding:10px}.sum-card b{font-size:17px}.sum-card span{font-size:11px}
       .ek-dtable{display:none}
@@ -152,7 +145,6 @@
     <div id="ekView">
       <nav class="ek-tabs">
         <button data-pg="rekod" class="on"><span class="ic">📝</span>Rekod</button>
-        <button data-pg="pelan"><span class="ic">🗺️</span>Pelan</button>
         <button data-pg="ringkasan"><span class="ic">📊</span>Ringkasan</button>
         <button data-pg="meter"><span class="ic">🔢</span>Meter</button>
         <button data-pg="tarif"><span class="ic">💲</span>Tarif</button>
@@ -190,24 +182,6 @@
             <img id="rFotoPrev" class="ek-photo" alt="">
             <div class="ek-savebar"><button class="ek-btn pri block" id="rSimpan">Simpan Bacaan</button></div>
           </div>
-        </div>
-
-        <!-- ============ PELAN ============ -->
-        <div class="ek-page hide" id="pg-pelan">
-          <div class="ek-bar">
-            <div><label>Bulan</label><input type="month" id="mBulan"></div>
-            <button class="ek-btn sm" id="mZoomOut">−</button>
-            <button class="ek-btn sm" id="mZoomIn">+</button>
-            <button class="ek-btn sm" id="mFit">⤢</button>
-          </div>
-          <div class="ek-legend">
-            <span><i style="background:#E2E8F0"></i>Belum</span>
-            <span><i style="background:#86EFAC"></i>Sudah direkod</span>
-            <span><i style="background:#FCD34D"></i>Melebihi had (tinggi)</span>
-            <span id="mCount" style="margin-left:auto;font-weight:700;color:var(--ink)"></span>
-          </div>
-          <div id="ekMapBox"></div>
-          <p class="ek-mut">Tekan satu pintu untuk merekod bacaannya. Cubit dua jari untuk zum. Kedudukan bangunan ikut Pelan di halaman utama.</p>
         </div>
 
         <!-- ============ RINGKASAN ============ -->
@@ -378,7 +352,6 @@ function renderPage(force) {
   updateDefectBadge();
   attachEkListener();
   renderUnitSelect(); renderRekod(false);
-  if (curPage === 'pelan') { if (!mapFitted && elementsLoaded) fitMap(); else renderMap(); }
   if (curPage === 'ringkasan') renderRingkasan();
   if (curPage === 'meter') renderMeter(!force && $('tBody').contains(document.activeElement));
   if (curPage === 'tarif' && force) renderTarif();
@@ -491,98 +464,6 @@ function goRekod(key, bulan) {
   renderUnitSelect(); $('rUnit').value = key; renderRekod(true); showPage('rekod');
 }
 
-/* ================= PELAN ================= */
-let mapZoom = 1, mapFitted = false, mapBounds = null;
-const COLORS = {
-  belum: '#E2E8F0', sudah: '#86EFAC', tinggi: '#FCD34D',
-  pekerja: '#D1FAE5', office: '#DBEAFE', kedai: '#FEF3C7', dewan: '#EDE9FE', store: '#FFEDD5', surau: '#CCFBF1', jalan: '#CBD5E1'
-};
-function bounds() {
-  if (!elements.length) return { x: 0, y: 0, w: 400, h: 300 };
-  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-  elements.forEach(e => {
-    const cx = e.x + e.w / 2, cy = e.y + e.h / 2, a = (e.rotation || 0) * Math.PI / 180;
-    const hw = (Math.abs(e.w * Math.cos(a)) + Math.abs(e.h * Math.sin(a))) / 2, hh = (Math.abs(e.w * Math.sin(a)) + Math.abs(e.h * Math.cos(a))) / 2;
-    x1 = Math.min(x1, cx - hw); y1 = Math.min(y1, cy - hh); x2 = Math.max(x2, cx + hw); y2 = Math.max(y2, cy + hh);
-  });
-  const pad = 30;
-  return { x: x1 - pad, y: y1 - pad, w: x2 - x1 + pad * 2, h: y2 - y1 + pad * 2 };
-}
-function renderMap() {
-  const bulan = $('mBulan').value, box = $('ekMapBox');
-  const units = allUnits(), done = units.filter(u => bacaanOf(u.key, bulan)).length;
-  $('mCount').textContent = `${done} / ${units.length} direkod`;
-  if (!elements.length) { box.innerHTML = '<div class="empty-state">Tiada bangunan dalam Pelan.</div>'; return; }
-  mapBounds = bounds();
-  const B = mapBounds, W = Math.round(B.w * mapZoom), H = Math.round(B.h * mapZoom);
-  const st = box.scrollTop, sl = box.scrollLeft;
-  let g = '';
-  const roads = elements.filter(e => e.type !== 'building'), blds = elements.filter(e => e.type === 'building');
-  [...roads, ...blds].forEach(e => {
-    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-    let inner = '';
-    if (e.type === 'building' && e.category === 'pekerja' && e.doors && e.doors.length) {
-      const n = e.doors.length, horiz = e.w >= e.h;
-      const cw = horiz ? e.w / n : e.w, ch = horiz ? e.h : e.h / n;
-      e.doors.forEach((d, di) => {
-        const key = e.id + '__' + di, b = bacaanOf(key, bulan);
-        const fill = !b ? COLORS.belum : (b.kwh > HIGH() ? COLORS.tinggi : COLORS.sudah);
-        const x = -e.w / 2 + (horiz ? di * cw : 0), y = -e.h / 2 + (horiz ? 0 : di * ch);
-        const tip = `${escapeHTML(e.name || 'Rumah Pekerja')} • ${escapeHTML((d.label && d.label.trim()) || 'Pintu ' + (di + 1))}${d.nama ? ' – ' + escapeHTML(d.nama) : ''}${b ? ' | ' + b.kwh + ' kWh, ' + rm(b.amaun) : ' | Belum'}`;
-        inner += `<g class="ek-cell" onclick="goRekod('${escapeHTML(key)}','${bulan}')"><title>${tip}</title>
-          <rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fill}" stroke="#475569" stroke-width="1"/>
-          <text x="${x + cw / 2}" y="${y + ch / 2 + 4}" text-anchor="middle" font-size="${Math.max(9, Math.min(13, Math.min(cw, ch) / 3))}" font-weight="700" fill="#1E293B" pointer-events="none">${di + 1}</text></g>`;
-      });
-      inner += `<rect x="${-e.w / 2}" y="${-e.h / 2}" width="${e.w}" height="${e.h}" fill="none" stroke="#0F172A" stroke-width="2" pointer-events="none"/>`;
-      inner += `<text x="0" y="${-e.h / 2 - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#0B2545" pointer-events="none">${escapeHTML(e.name || 'Rumah Pekerja')}</text>`;
-    } else {
-      const fill = COLORS[e.category] || '#E5E7EB';
-      inner += `<rect x="${-e.w / 2}" y="${-e.h / 2}" width="${e.w}" height="${e.h}" rx="4" fill="${fill}" stroke="#94A3B8"/>
-        <text x="0" y="4" text-anchor="middle" font-size="11" fill="#334155">${escapeHTML(e.type === 'building' ? (e.name || (CATEGORY_CONFIG[e.category] || {}).label || '') : (e.name || 'Jalan'))}</text>`;
-    }
-    g += `<g transform="translate(${cx},${cy}) rotate(${e.rotation || 0})">${inner}</g>`;
-  });
-  box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${B.x} ${B.y} ${B.w} ${B.h}">${g}</svg>`;
-  box.scrollTop = st; box.scrollLeft = sl;
-}
-function fitMap() {
-  if (!elements.length) { renderMap(); return; }
-  const B = bounds(), box = $('ekMapBox');
-  mapZoom = Math.max(0.2, Math.min(3, Math.min((box.clientWidth || 360) / B.w, (box.clientHeight || 400) / B.h)));
-  mapFitted = elementsLoaded;
-  renderMap();
-}
-function zoomMap(f) {
-  const box = $('ekMapBox'), cx = (box.scrollLeft + box.clientWidth / 2) / mapZoom, cy = (box.scrollTop + box.clientHeight / 2) / mapZoom;
-  mapZoom = Math.max(0.2, Math.min(4, mapZoom * f));
-  renderMap();
-  box.scrollLeft = cx * mapZoom - box.clientWidth / 2; box.scrollTop = cy * mapZoom - box.clientHeight / 2;
-}
-/* cubit dua jari untuk zum (telefon) */
-(() => {
-  const box = $('ekMapBox'); let pinch = null;
-  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  box.addEventListener('touchstart', e => {
-    if (e.touches.length !== 2 || !mapBounds) return;
-    const r = box.getBoundingClientRect(), t = e.touches;
-    const mx = (t[0].clientX + t[1].clientX) / 2 - r.left, my = (t[0].clientY + t[1].clientY) / 2 - r.top;
-    pinch = { d: dist(t), z: mapZoom, mx, my, cx: (box.scrollLeft + mx) / mapZoom, cy: (box.scrollTop + my) / mapZoom };
-  }, { passive: true });
-  box.addEventListener('touchmove', e => {
-    if (!pinch || e.touches.length !== 2) return;
-    e.preventDefault();
-    mapZoom = Math.max(0.2, Math.min(4, pinch.z * dist(e.touches) / pinch.d));
-    const svg = box.querySelector('svg'); if (!svg) return;
-    svg.setAttribute('width', Math.round(mapBounds.w * mapZoom)); svg.setAttribute('height', Math.round(mapBounds.h * mapZoom));
-    box.scrollLeft = pinch.cx * mapZoom - pinch.mx; box.scrollTop = pinch.cy * mapZoom - pinch.my;
-  }, { passive: false });
-  box.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
-})();
-$('mZoomIn').onclick = () => zoomMap(1.3);
-$('mZoomOut').onclick = () => zoomMap(1 / 1.3);
-$('mFit').onclick = fitMap;
-$('mBulan').onchange = renderMap;
-
 /* ================= RINGKASAN ================= */
 function renderRingkasan() {
   const bulan = $('sBulan').value, tapis = $('sTapis').value, all = allUnits();
@@ -686,7 +567,7 @@ $('fSimpan').onclick = () => {
 };
 
 /* ================= MULA ================= */
-['rBulan', 'mBulan', 'sBulan'].forEach(id => $(id).value = thisMonth());
+['rBulan', 'sBulan'].forEach(id => $(id).value = thisMonth());
 if (new URLSearchParams(location.search).get('unit')) showPage('rekod');
 initFirebase();
   </script>

@@ -11,7 +11,7 @@ Host it with GitHub Pages: Settings → Pages → `main` / root.
 | `kerosakan.html` | **Kerosakan**: all defect records, status actions (Mula Tindakan / Selesai), contractor, notes, evidence photos, **Padam rekod**. |
 | `ringkasan.html` | **Ringkasan**: only items that are rosak or need replacing. |
 | `bilik.html` | **Rekod Bilik**: the page a room's QR code opens. Shows one room and its two forms: Rekod Kelengkapan and Senarai Semak Kerosakan. |
-| `elektrik.html` | **Elektrik (kWh)**: monthly meter readings and charges for every Pintu of the Rumah Pekerja blocks, with a Pelan view coloured by recording status. |
+| `elektrik.html` | **Elektrik (kWh)**: monthly meter readings and charges for every Pintu of the Rumah Pekerja blocks (units come from the Pelan). |
 | `gambar.html` | Read-only photo viewer opened from the picture links in the WhatsApp report. |
 | `config.js` | `WA_NUMBER` and the room report text (shared by `index.html` and `bilik.html`). |
 | `qrcode.js` | QR generator (MIT, Kazuhiko Arase). Runs in the browser, no internet needed. |
@@ -67,8 +67,7 @@ photos/<photoId>                            compressed photos (referenced by id)
 
 `elektrik.html` (menu → ⚡ Elektrik). Uses the same login, layout and buildings as the main app: **every Pintu in a Rumah Pekerja block is one meter/unit**, so adding a block or door in the Pelan adds the unit here automatically.
 
-- **Rekod**: pick month + unit (or tap a Pintu on the Pelan tab). Last month's reading fills in by itself; type the new reading and the kWh, charge and block breakdown show live. Optional meter photo. After saving it jumps to the next unit not yet recorded.
-- **Pelan**: the estate map with each Pintu coloured Belum (grey) / Sudah (green) / Tinggi (amber, above the warning limit).
+- **Rekod**: pick month + unit (◀ ▶ to step). Last month's reading fills in by itself; type the new reading and the kWh, charge and block breakdown show live. Optional meter photo. After saving it jumps to the next unit not yet recorded.
 - **Ringkasan**: per-building table for the month, totals, Excel (CSV) and PDF (print).
 - **Meter**: No. Meter and **Bacaan Awal** per unit. Fill Bacaan Awal once before the first month.
 - **Tarif**: block rates (default: first 200 kWh free, 201–300 RM0.35, 301–400 RM0.45, 401+ RM0.55) and the high-usage warning limit (default 450 kWh). Each block is charged at its own rate.
