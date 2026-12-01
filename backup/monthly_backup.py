@@ -9,8 +9,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from report_builder import make_xlsx, make_pdf, month_label, photo_ids
-from clear_plan import plan_clear
+from report_builder import make_xlsx, make_pdf, make_elektrik_xlsx, ek_photo_ids, month_label, photo_ids
+from clear_plan import plan_clear, plan_elektrik_clear
 
 API_KEY = os.environ.get('FIREBASE_API_KEY', 'AIzaSyCmc1cccrzh29H6SzWPt84a8rK1x747jU8')
 DB_URL = os.environ.get('FIREBASE_DB_URL', 'https://estate-perumahan-default-rtdb.asia-southeast1.firebasedatabase.app').rstrip('/')
@@ -91,11 +91,20 @@ def main():
                 if v: photos[pid] = v
             except SystemExit:
                 print('  gambar tidak dapat dibaca:', pid)
+    ek_photos = {}
+    for pid in sorted(ek_photo_ids(data, month)):            # meter pictures go into the electricity workbook
+        if a.data_file: ek_photos[pid] = (data.get('photos') or {}).get(pid)
+        else:
+            try: ek_photos[pid] = fb('GET', f'photos/{pid}', token)
+            except SystemExit: print('  gambar meter tidak dapat dibaca:', pid)
+    ek_xlsx, ek_info = make_elektrik_xlsx(data, month, ek_photos)
+    print(f'Elektrik: {ek_info["recorded"]} / {ek_info["units"]} unit direkod, {ek_info["kwh"]} kWh, RM {ek_info["rm"]}.')
     pdf = make_pdf(data, month, rows, photos)
     print(f'Gambar dalam PDF: {make_pdf.stats["shown"]} (tiada/rosak: {make_pdf.stats["missing"]}). Saiz PDF: {len(pdf) // 1024} KB.')
     os.makedirs(a.out, exist_ok=True)
     files = [(f'Laporan-{month}.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsx),
-             (f'Laporan-{month}.pdf', 'application/pdf', pdf)]
+             (f'Laporan-{month}.pdf', 'application/pdf', pdf),
+             (f'Elektrik-{month}.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ek_xlsx)]
     for n, _, b in files:
         open(os.path.join(a.out, n), 'wb').write(b)
     print(f'Dijana: {len(rows["kel"])} barang, {len(rows["ker"])} kerosakan semasa, {len(rows["rec"])} rekod kerosakan.')
@@ -110,8 +119,12 @@ def main():
     if make_pdf.stats['missing'] and not a.allow_missing_photos:
         sys.exit(f'{make_pdf.stats["missing"]} gambar tidak dapat dimasukkan dalam PDF. Laporan sudah disimpan tetapi data TIDAK dikosongkan. '
                  'Semak gambar atau jalankan semula dengan ALLOW_MISSING_PHOTOS=true.')
+    if ek_info['photos_missing'] and not a.allow_missing_photos:
+        sys.exit(f'{ek_info["photos_missing"]} gambar meter tidak dapat dimasukkan dalam Excel elektrik. Fail sudah disimpan tetapi data TIDAK dikosongkan.')
     plan = plan_clear(data['layouts'])
-    print(f'Mengosongkan senarai semak: {len(plan)} entri.')
+    ek_plan = plan_elektrik_clear(data['layouts'], month)
+    plan.update(ek_plan)
+    print(f'Mengosongkan senarai semak dan bacaan elektrik: {len(plan)} entri ({len(ek_plan)} elektrik).')
     if plan:
         fb('PATCH', '', token, plan)
     fb('PUT', f'backups/{month}', token, {'at': datetime.now(MYT).isoformat(timespec='seconds'), 'cleared': len(plan), 'files': [f['name'] for f in saved]})

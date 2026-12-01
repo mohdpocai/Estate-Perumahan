@@ -78,3 +78,7 @@ Data: `layouts/<l>/elektrik/{tarif, meter/<unit>, bacaan/<YYYY-MM>/<unit>}`, wit
 ## Navigation
 
 The dropdown at the top-left switches between Senarai, Pelan, Kerosakan, Ringkasan and Elektrik. All pages share one login and one database, so a change in one shows in the others.
+
+
+## Elektrik (kWh): Excel at month end
+Readings are kept in Firebase only for the current month (so everyone sees them and "bacaan lepas" is right). On the 1st the monthly job writes **Elektrik-YYYY-MM.xlsx** to Google Drive (sheets: Rekod, Ringkasan bangunan, Tarif, Gambar meter) next to the Laporan Excel/PDF. After the upload is verified (and `CLEAR_AFTER_BACKUP=true`), that month's readings and meter pictures are removed from Firebase, and each meter's last reading is saved as its **bacaan awal**, so next month starts from the right number.

@@ -160,6 +160,121 @@ def make_xlsx(data, month):
     return buf.getvalue(), c
 
 
+def ek_units(data, month):
+    """Every Rumah Pekerja door with this month's electricity reading (or none), plus readings of units no longer on the map."""
+    names = data.get('layoutNames') or {}
+    rows, seen = [], set()
+    for lid in sorted(data.get('layouts') or {}, key=lambda k: natural(names.get(k, k))):
+        layout = data['layouts'][lid] or {}
+        ek = layout.get('elektrik') or {}
+        meters = ek.get('meter') or {}
+        cur = (ek.get('bacaan') or {}).get(month) or {}
+        lname = names.get(lid, lid)
+        for el in sorted(elements_of(layout), key=lambda e: natural(e.get('name') or '')):
+            if el.get('category') != 'pekerja': continue
+            bname = el.get('name') or 'Rumah Pekerja'
+            for i, door in enumerate(as_list(el.get('doors'))):
+                key = f'{el.get("id")}__{i}'
+                seen.add((lid, key))
+                rows.append(dict(lid=lid, key=key, layout=lname, bangunan=bname, pintu=(door.get('label') or '').strip() or f'Pintu {i + 1}',
+                                 penghuni=(door.get('nama') or '').strip(), noMeter=(meters.get(key) or {}).get('noMeter') or '', rec=cur.get(key)))
+        for key, rec in cur.items():
+            if (lid, key) not in seen and rec:
+                rows.append(dict(lid=lid, key=key, layout=lname, bangunan=rec.get('bangunan') or '(dipadam dari pelan)', pintu=rec.get('pintu') or '',
+                                 penghuni=rec.get('penghuni') or '', noMeter=rec.get('noMeter') or '', rec=rec))
+    return rows
+
+
+def ek_photo_ids(data, month):
+    return {u['rec']['gambar'] for u in ek_units(data, month) if u['rec'] and u['rec'].get('gambar') and not str(u['rec']['gambar']).startswith('data:')}
+
+
+def make_elektrik_xlsx(data, month, photos=None):
+    """Electricity workbook for one month: every unit, building totals, tariff, meter pictures. Returns (bytes, info)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+    units = ek_units(data, month)
+    photos = photos or {}
+    wb = Workbook(); wb.remove(wb.active)
+    head_font, head_fill = Font(bold=True, color='FFFFFF'), PatternFill('solid', fgColor='0B2447')
+
+    def sheet(title, head, rows, widths=None, total_row=False):
+        ws = wb.create_sheet(title)
+        ws.append([f'Elektrik {month_label(month)} - {title}']); ws['A1'].font = Font(bold=True, size=13)
+        ws.append(head)
+        for cell in ws[2]:
+            cell.font = head_font; cell.fill = head_fill; cell.alignment = Alignment(wrap_text=True, vertical='center')
+        for r in rows: ws.append(r)
+        if total_row and rows:
+            for cell in ws[ws.max_row]: cell.font = Font(bold=True)
+        if not rows: ws.append(['Tiada rekod'])
+        ws.freeze_panes = 'A3'
+        for i, h in enumerate(head, 1):
+            w = max([len(str(h))] + [len(str(r[i - 1])) for r in rows if len(r) >= i]) if rows else len(h)
+            ws.column_dimensions[get_column_letter(i)].width = min(max(w + 2, 10), 40)
+        if rows: ws.auto_filter.ref = f'A2:{get_column_letter(len(head))}{len(rows) + 2}'
+        return ws
+
+    H = ['Layout', 'Bangunan', 'Pintu / Bilik', 'Penghuni', 'No. meter', 'Bacaan lepas (kWh)', 'Bacaan kini (kWh)', 'Penggunaan (kWh)', 'Caj (RM)', 'Tarikh direkod', 'Direkod oleh', 'Status']
+    rows, tot_kwh, tot_rm, done = [], 0.0, 0.0, 0
+    for u in units:
+        r = u['rec']
+        if r:
+            done += 1; tot_kwh += float(r.get('kwh') or 0); tot_rm += float(r.get('amaun') or 0)
+            rows.append([u['layout'], u['bangunan'], u['pintu'], u['penghuni'], u['noMeter'] or r.get('noMeter') or '', r.get('bacaanLepas'), r.get('bacaanKini'),
+                         r.get('kwh'), r.get('amaun'), (r.get('tarikh') or '')[:16].replace('T', ' '), r.get('direkodOleh') or '', 'Direkod'])
+        else:
+            rows.append([u['layout'], u['bangunan'], u['pintu'], u['penghuni'], u['noMeter'], '', '', '', '', '', '', 'Belum direkod'])
+    rows.append(['', 'JUMLAH', '', '', '', '', '', round(tot_kwh, 2), round(tot_rm, 2), '', '', f'{done} / {len(units)} unit'])
+    sheet('Rekod', H, rows, total_row=True)
+
+    from collections import OrderedDict
+    by = OrderedDict()
+    for u in units:
+        b = by.setdefault((u['layout'], u['bangunan']), [0, 0, 0.0, 0.0])
+        b[0] += 1
+        if u['rec']:
+            b[1] += 1; b[2] += float(u['rec'].get('kwh') or 0); b[3] += float(u['rec'].get('amaun') or 0)
+    brows = [[lay, b, v[0], v[1], v[0] - v[1], round(v[2], 2), round(v[3], 2)] for (lay, b), v in by.items()]
+    brows.append(['', 'JUMLAH', len(units), done, len(units) - done, round(tot_kwh, 2), round(tot_rm, 2)])
+    sheet('Ringkasan bangunan', ['Layout', 'Bangunan', 'Unit', 'Direkod', 'Belum direkod', 'Jumlah kWh', 'Jumlah caj (RM)'], brows, total_row=True)
+
+    tarifs = []
+    for lid in sorted(data.get('layouts') or {}):
+        t = (((data['layouts'][lid] or {}).get('elektrik') or {}).get('tarif')) or {}
+        for b in as_list(t.get('blok')):
+            tarifs.append([(data.get('layoutNames') or {}).get(lid, lid), b.get('dari'), b.get('had') if b.get('had') not in (None, '') else 'ke atas', b.get('kadar')])
+        if t.get('high'): tarifs.append([(data.get('layoutNames') or {}).get(lid, lid), 'Had amaran (kWh)', t.get('high'), ''])
+    sheet('Tarif', ['Layout', 'Dari (kWh)', 'Hingga (kWh)', 'Kadar (RM / kWh)'], tarifs)
+
+    shown = missing = 0
+    pics = [(u, u['rec']['gambar']) for u in units if u['rec'] and u['rec'].get('gambar')]
+    if pics:
+        import base64
+        from openpyxl.drawing.image import Image as XImage
+        from PIL import Image
+        ws = wb.create_sheet('Gambar meter')
+        ws.append([f'Elektrik {month_label(month)} - Gambar meter']); ws['A1'].font = Font(bold=True, size=13)
+        ws.append(['Bangunan', 'Pintu / Bilik', 'Gambar'])
+        for cell in ws[2]: cell.font = head_font; cell.fill = head_fill
+        ws.column_dimensions['A'].width = 22; ws.column_dimensions['B'].width = 16; ws.column_dimensions['C'].width = 45
+        for u, pid in pics:
+            row = ws.max_row + 1
+            ws.cell(row=row, column=1, value=u['bangunan']); ws.cell(row=row, column=2, value=u['pintu'])
+            try:
+                uri = photos.get(pid)
+                im = Image.open(io.BytesIO(base64.b64decode(uri.split(',', 1)[1]))).convert('RGB')
+                im.thumbnail((320, 240))
+                buf = io.BytesIO(); im.save(buf, 'JPEG', quality=70); buf.seek(0)
+                x = XImage(buf); ws.add_image(x, f'C{row}'); ws.row_dimensions[row].height = im.size[1] * 0.75 + 6
+                shown += 1
+            except Exception:
+                ws.cell(row=row, column=3, value='(gambar tidak dapat dibaca)'); missing += 1
+    buf = io.BytesIO(); wb.save(buf)
+    return buf.getvalue(), {'units': len(units), 'recorded': done, 'kwh': round(tot_kwh, 2), 'rm': round(tot_rm, 2), 'photos_shown': shown, 'photos_missing': missing}
+
+
 def photo_ids(data):
     """Every photo id referenced by the data (rooms and defect records)."""
     ids = set()

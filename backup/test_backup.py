@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from clear_plan import plan_clear
+from clear_plan import plan_clear, plan_elektrik_clear
 
 DATA = {'layoutNames': {'lp2': 'LP2'}, 'layouts': {'lp2': {'elements': {
     'e_1': {'id': 'e_1', 'category': 'pekerja', 'name': 'Blok A', 'doors': [
@@ -13,11 +13,14 @@ DATA = {'layoutNames': {'lp2': 'LP2'}, 'layouts': {'lp2': {'elements': {
          'defects': {'bumbungBocor': {'status': True, 'tindakan': 'proses', 'tarikh': '2026-10-05'},
                      'paipRosak': {'status': False, 'tindakan': 'selesai', 'tarikh': '2026-10-01', 'tarikhSelesai': '2026-10-09'}}},
         {'nama': '', 'checklist': {}, 'defects': {}}]}},
+    'elektrik': {'tarif': {'high': 450, 'blok': [{'dari': 0, 'had': 200, 'kadar': 0}, {'dari': 200, 'had': None, 'kadar': 0.4}]},
+                 'meter': {'e_1__0': {'noMeter': 'M-1', 'bacaanAwal': 1000}},
+                 'bacaan': {'2026-10': {'e_1__0': {'bangunan': 'Blok A', 'pintu': 'Pintu 1', 'bacaanLepas': 1000, 'bacaanKini': 1230.5, 'kwh': 230.5, 'amaun': 12.2, 'gambar': 'p3', 'tarikh': '2026-10-31T10:00:00Z', 'direkodOleh': 'QR bilik'}}}},
     'defectLog': {'Lx': {'label': 'Bumbung Bocor', 'building': 'Blok A', 'door': 'Pintu 1', 'tarikh': '2026-10-05', 'tindakan': 'proses', 'gambar': 'p2'}}}}}
 import io as _io
 from PIL import Image as _I
 _b = _io.BytesIO(); _I.new('RGB', (800, 600), (200, 50, 50)).save(_b, 'JPEG')
-PHOTOS = {'p1': 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode(), 'p2': 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()}
+PHOTOS = {'p1': 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode(), 'p2': 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode(), 'p3': 'data:image/jpeg;base64,' + base64.b64encode(_b.getvalue()).decode()}
 DATA['layouts']['lp2']['elements']['e_1']['doors'][0]['checklist']['almari']['gambar'] = 'p1'
 state = {}
 
@@ -72,13 +75,13 @@ if datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).day != 
 
 # 2. backup only (clear off): uploaded, nothing changed
 state.clear(); code, out, _ = run('--month', '2026-10')
-ok(code == 0 and set(state['uploaded']) == {'Laporan-2026-10.xlsx', 'Laporan-2026-10.pdf'}, 'report uploaded to Drive (xlsx + pdf)')
+ok(code == 0 and set(state['uploaded']) == {'Laporan-2026-10.xlsx', 'Laporan-2026-10.pdf', 'Elektrik-2026-10.xlsx'}, 'reports uploaded to Drive (xlsx + pdf + elektrik xlsx)')
 ok(state['uploaded']['Laporan-2026-10.pdf'][:4] == b'%PDF' and state['uploaded']['Laporan-2026-10.xlsx'][:2] == b'PK', 'files are a real PDF and a real xlsx')
 ok('patch' not in state and 'marker' not in state and 'TIDAK dihidupkan' in out, 'clear off: database untouched, no marker')
 
 import re
 pdf = state['uploaded']['Laporan-2026-10.pdf']
-ok(sorted(state['photo_reads']) == ['/photos/p1.json', '/photos/p2.json'], 'the script downloaded the pictures used by the data: ' + ','.join(state['photo_reads']))
+ok(sorted(set(state['photo_reads'])) == ['/photos/p1.json', '/photos/p2.json', '/photos/p3.json'], 'the script downloaded the pictures used by the data (incl. meter picture): ' + ','.join(state['photo_reads']))
 try:
     from pypdf import PdfReader
     n = sum(len(pg.images) for pg in PdfReader(_io.BytesIO(pdf)).pages)
@@ -93,6 +96,13 @@ wb = load_workbook(_io.BytesIO(state['uploaded']['Laporan-2026-10.xlsx']))
 ok(wb.sheetnames == ['Ringkasan', 'Ringkasan barang', 'Barang ikut bangunan', 'Kelengkapan', 'Kerosakan semasa', 'Rekod kerosakan'], 'Excel sheets: ' + ', '.join(wb.sheetnames))
 rows = {(r[1]): r for r in wb['Ringkasan barang'].iter_rows(min_row=3, values_only=True)}
 ok(rows['Almari'][2:] == (1, 0, 1, 0, 1) and rows['Dapur Gas'][2:] == (0, 0, 0, 0, 0) and rows['JUMLAH'][2:] == (1, 0, 1, 0, 1), 'Ringkasan barang: Almari 1 rosak, Dapur Gas 0, total row')
+
+ek = load_workbook(_io.BytesIO(state['uploaded']['Elektrik-2026-10.xlsx']))
+ok(ek.sheetnames == ['Rekod', 'Ringkasan bangunan', 'Tarif', 'Gambar meter'], 'Elektrik sheets: ' + ', '.join(ek.sheetnames))
+rk = list(ek['Rekod'].iter_rows(min_row=3, values_only=True))
+ok(rk[0][1:3] == ('Blok A', 'Pintu 1') and rk[0][5:9] == (1000, 1230.5, 230.5, 12.2) and rk[0][11] == 'Direkod', 'Elektrik: Blok A Pintu 1 row has lepas/kini/kWh/RM')
+ok(rk[1][11] == 'Belum direkod' and rk[-1][1] == 'JUMLAH' and rk[-1][7] == 230.5 and rk[-1][11] == '1 / 2 unit', 'Elektrik: unit without reading is listed as Belum direkod; JUMLAH row')
+ok(len(ek['Gambar meter']._images) == 1, 'Elektrik: meter picture embedded')
 
 # 3. Drive fails: nothing cleared
 for mode in ('fail', 'short'):
@@ -110,9 +120,11 @@ PHOTOS.update(saved_photos)
 # 4. normal run with clear
 state.clear(); code, out, _ = run('--month', '2026-10', '--clear')
 exp = plan_clear(DATA['layouts'])
-ok(code == 0 and state['patch'] == exp, 'clear: PATCH equals the plan: ' + json.dumps(exp))
+ek_exp = plan_elektrik_clear(DATA['layouts'], '2026-10')
+ok(ek_exp == {'layouts/lp2/elektrik/meter/e_1__0/bacaanAwal': 1230.5, 'photos/p3': None, 'layouts/lp2/elektrik/bacaan/2026-10': None}, 'elektrik plan: last reading becomes bacaan awal, month + meter picture removed')
+ok(code == 0 and state['patch'] == {**exp, **ek_exp}, 'clear: PATCH equals the senarai-semak plan + the elektrik plan')
 ok(exp == {'layouts/lp2/elements/e_1/doors/0/checklist': None, 'layouts/lp2/elements/e_1/doors/0/defects/paipRosak': None}, 'clears kelengkapan + Selesai defect; keeps the open defect, names, buildings')
-ok(state['marker']['cleared'] == 2 and state['marker']['files'] == ['Laporan-2026-10.xlsx', 'Laporan-2026-10.pdf'], 'marker backups/2026-10 written')
+ok(state['marker']['cleared'] == 5 and state['marker']['files'] == ['Laporan-2026-10.xlsx', 'Laporan-2026-10.pdf', 'Elektrik-2026-10.xlsx'], 'marker backups/2026-10 written')
 
 # 5. re-run: already done -> skipped, no double clear
 state.pop('patch'); state.pop('uploaded'); n = state.get('script_calls', 0)

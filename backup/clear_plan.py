@@ -26,3 +26,23 @@ def plan_clear(layouts):
                 for key, e in (el.get('defects') or {}).items():
                     if not is_open(e): out[f'{base}/defects/{key}'] = None
     return out
+
+
+def plan_elektrik_clear(layouts, month):
+    """Electricity: the month's readings leave Firebase (they are in the Excel). The last reading of every meter is kept as its
+    bacaan awal, so next month's 'bacaan lepas' still starts from the right number. Meter pictures of that month are deleted too."""
+    out = {}
+    for lid, layout in (layouts or {}).items():
+        ek = (layout or {}).get('elektrik') or {}
+        cur = (ek.get('bacaan') or {}).get(month) or {}
+        if not cur: continue
+        for unit, rec in cur.items():
+            rec = rec or {}
+            try:
+                out[f'layouts/{lid}/elektrik/meter/{unit}/bacaanAwal'] = float(rec['bacaanKini']) if not float(rec['bacaanKini']).is_integer() else int(float(rec['bacaanKini']))
+            except (KeyError, TypeError, ValueError):
+                pass
+            g = rec.get('gambar')
+            if g and not str(g).startswith('data:'): out[f'photos/{g}'] = None
+        out[f'layouts/{lid}/elektrik/bacaan/{month}'] = None
+    return out
