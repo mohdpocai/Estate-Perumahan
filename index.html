@@ -311,6 +311,17 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
   #syncStatus{font-size:0}
   #syncStatus::first-letter{font-size:18px}
 }
+
+/* ===== bottom navigation on phones (icon above label) ===== */
+.nav-tab .ic{font-size:15px;line-height:1}
+@media(max-width:760px){
+  body:not(.page-ek) #app-container{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  body:not(.page-ek) .nav-tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(15,23,42,.08);padding:0 0 env(safe-area-inset-bottom);gap:0;overflow:visible}
+  body:not(.page-ek) .nav-tab{flex:1;flex-direction:column;justify-content:center;gap:2px;border-radius:0;background:none;color:var(--mut);font-size:11px;font-weight:600;padding:8px 2px 9px;min-height:58px;border-top:3px solid transparent}
+  body:not(.page-ek) .nav-tab .ic{font-size:21px}
+  body:not(.page-ek) .nav-tab.active{background:none;color:var(--nav);border-top-color:#E8A317}
+  body:not(.page-ek) .nav-tab .tab-count{margin-left:2px}
+}
 </style>
 </head>
 <body>
@@ -373,11 +384,11 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
       </div>
     </header>
     <nav class="nav-tabs" id="navTabs">
-      <button class="nav-tab active" id="tabList" onclick="switchView('list')">📋 Senarai</button>
-      <button class="nav-tab" id="tabMap" onclick="switchView('map')">🗺️ Pelan</button>
-      <a class="nav-tab" href="kerosakan.html">⚠️ Kerosakan <span class="tab-count" id="defectCount">0</span></a>
-      <a class="nav-tab" href="ringkasan.html">📊 Ringkasan</a>
-      <a class="nav-tab" href="elektrik.html">⚡ Elektrik</a>
+      <button class="nav-tab active" id="tabList" onclick="switchView('list')"><span class="ic">📋</span><span class="lb">Senarai</span></button>
+      <button class="nav-tab" id="tabMap" onclick="switchView('map')"><span class="ic">🗺️</span><span class="lb">Pelan</span></button>
+      <a class="nav-tab" href="kerosakan.html"><span class="ic">⚠️</span><span class="lb">Kerosakan <span class="tab-count" id="defectCount">0</span></span></a>
+      <a class="nav-tab" href="ringkasan.html"><span class="ic">📊</span><span class="lb">Ringkasan</span></a>
+      <a class="nav-tab" href="elektrik.html"><span class="ic">⚡</span><span class="lb">Elektrik</span></a>
     </nav>
     <div class="search-bar" id="searchBar"><input type="text" id="headerSearch" placeholder="Cari pekerja, bangunan atau kerosakan..." oninput="onSearchInput()"></div>
 

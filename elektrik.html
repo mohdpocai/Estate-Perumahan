@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <link rel="stylesheet" href="shared.css?v=8">
+  <link rel="stylesheet" href="shared.css?v=9">
   <style>
     #ekView{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .ek-tabs{display:flex;background:var(--sf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -121,7 +121,7 @@
     }
   </style>
 </head>
-<body>
+<body class="page-ek">
 
   <div id="login-overlay">
     <div class="login-box">
@@ -145,11 +145,11 @@
       <button class="icon-btn" onclick="doLogout()" title="Log Keluar">⎋</button>
     </header>
     <nav class="nav-tabs" id="navTabs">
-      <a class="nav-tab" data-main="#list" href="#">📋 Senarai</a>
-      <a class="nav-tab" data-main="#map" href="#">🗺️ Pelan</a>
-      <a class="nav-tab" href="kerosakan.html">⚠️ Kerosakan <span class="tab-count" id="defectCount">0</span></a>
-      <a class="nav-tab" href="ringkasan.html">📊 Ringkasan</a>
-      <a class="nav-tab active" href="elektrik.html">⚡ Elektrik</a>
+      <a class="nav-tab" data-main="#list" href="#"><span class="ic">📋</span><span class="lb">Senarai</span></a>
+      <a class="nav-tab" data-main="#map" href="#"><span class="ic">🗺️</span><span class="lb">Pelan</span></a>
+      <a class="nav-tab" href="kerosakan.html"><span class="ic">⚠️</span><span class="lb">Kerosakan <span class="tab-count" id="defectCount">0</span></span></a>
+      <a class="nav-tab" href="ringkasan.html"><span class="ic">📊</span><span class="lb">Ringkasan</span></a>
+      <a class="nav-tab active" href="elektrik.html"><span class="ic">⚡</span><span class="lb">Elektrik</span></a>
     </nav>
     <div class="search-bar" id="searchBar"><input type="text" id="headerSearch" placeholder="Cari bangunan, pintu, penghuni atau no. meter..." oninput="onSearchInput()"></div>
 
