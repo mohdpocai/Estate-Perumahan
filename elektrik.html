@@ -49,7 +49,7 @@
     .ek-tbl tr.pend td{color:#A0AEC0}
     .ek-tbl tr.grp td{background:var(--bg);font-weight:700;color:var(--nav)}
     .ek-tbl tfoot td{font-weight:800;border-top:2px solid var(--line)}
-    .ek-tbl input{padding:6px 8px!important;font-size:14px!important}
+    .ek-tbl input{padding:6px 8px!important;font-size:16px!important}
     .ek-scroll{overflow-x:auto}
     .ek-pill{font-size:10px;padding:2px 7px;border-radius:9px;background:#EEF2F6;color:var(--mut);font-weight:600}
     .ek-pill.hi{background:#FEF3C7;color:var(--warn)}
@@ -64,6 +64,49 @@
     .ek-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:11px 18px;border-radius:30px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:200}
     .ek-toast.show{opacity:1}
     .hide{display:none!important}
+    .ek-step{display:flex;gap:6px}.ek-step select{flex:1;min-width:0}
+    .ek-step button{flex:0 0 46px;border:1px solid #CBD5E1;background:#fff;border-radius:8px;font-size:18px;color:var(--nav);cursor:pointer}
+    #rLepas,#rKini{font-size:22px!important;font-weight:700;padding:12px!important}
+    .ek-savebar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--sf) 30%);padding-top:6px;margin:0 -14px -14px;padding:10px 14px 14px;border-radius:0 0 var(--r) var(--r)}
+    .ek-savebar .ek-btn{margin-top:0}
+    .ek-tabs .ic{display:none}
+    .ek-mlist{display:none}
+    .ek-mgrp{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--nav);padding:14px 4px 6px;font-size:14px}
+    .ek-mgrp small{font-weight:600;color:var(--mut);font-size:12px}
+    .ek-mi{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:6px;cursor:pointer;min-height:56px}
+    .ek-mi:active{background:#F1F5F9}
+    .ek-mi b{font-size:15px}.ek-mi small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+    .ek-mi .r{text-align:right;flex-shrink:0}.ek-mi .r b{color:var(--nav)}
+    .ek-mi.pend{background:#F8FAFC;border-style:dashed}.ek-mi.pend b{color:var(--mut)}
+    .ek-mi.hi{border-left:4px solid #F59E0B}
+    @media (max-width:760px){
+      .ek-wrap{padding:10px 10px calc(84px + env(safe-area-inset-bottom))}
+      .ek-card{padding:12px}
+      .ek-tabs{position:fixed;left:0;right:0;bottom:0;top:auto;border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -4px 14px rgba(15,23,42,.08);padding-bottom:env(safe-area-inset-bottom);z-index:60}
+      .ek-tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;font-size:11px;border-bottom:0;border-top:3px solid transparent;min-height:58px}
+      .ek-tabs button.on{border-top-color:#E8A317;border-bottom:0}
+      .ek-tabs .ic{display:block;font-size:20px;line-height:1}
+      .ek-savebar{bottom:calc(58px + env(safe-area-inset-bottom));margin:0 -12px -12px;padding:10px 12px 12px}
+      .ek-toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+      .ek-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .ek-bar>div{min-width:0}
+      .ek-bar .ek-btn{min-height:44px}
+      #pg-pelan .ek-bar{grid-template-columns:1fr auto auto auto;align-items:end}
+      #ekMapBox{height:calc(100dvh - 330px);min-height:340px}
+      .sum-row{grid-template-columns:repeat(3,1fr)!important;gap:6px}
+      .sum-card{padding:10px}.sum-card b{font-size:17px}.sum-card span{font-size:11px}
+      .ek-dtable{display:none}
+      .ek-mlist{display:block}
+      #pg-meter .ek-tbl thead{display:none}
+      #pg-meter .ek-tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 4px;border-bottom:1px solid var(--line)}
+      #pg-meter .ek-tbl td{border:0;padding:0;white-space:normal}
+      #pg-meter .ek-tbl tr.grp{display:block;padding:0}
+      #pg-meter .ek-tbl tr.grp td{display:block;padding:10px 8px;border-radius:8px}
+      #pg-meter .ek-tbl td:nth-child(1){font-weight:700}
+      #pg-meter .ek-tbl td:nth-child(2){color:var(--mut);text-align:right}
+      #pg-meter .ek-tbl input{padding:10px!important;font-size:16px!important}
+      #pg-tarif .ek-tbl input{font-size:16px!important}
+    }
     .printhead{display:none}
     @media (max-width:560px){.ek-info{grid-template-columns:1fr 1fr}}
     @media print{
@@ -74,6 +117,7 @@
       .ek-page{display:none!important} #pg-ringkasan{display:block!important}
       .printhead{display:block}
       .ek-card{border:0;padding:0}
+      .ek-mlist{display:none!important} .ek-dtable{display:block!important}
     }
   </style>
 </head>
@@ -111,11 +155,11 @@
 
     <div id="ekView">
       <nav class="ek-tabs">
-        <button data-pg="rekod" class="on">Rekod</button>
-        <button data-pg="pelan">Pelan</button>
-        <button data-pg="ringkasan">Ringkasan</button>
-        <button data-pg="meter">Meter</button>
-        <button data-pg="tarif">Tarif</button>
+        <button data-pg="rekod" class="on"><span class="ic">📝</span>Rekod</button>
+        <button data-pg="pelan"><span class="ic">🗺️</span>Pelan</button>
+        <button data-pg="ringkasan"><span class="ic">📊</span>Ringkasan</button>
+        <button data-pg="meter"><span class="ic">🔢</span>Meter</button>
+        <button data-pg="tarif"><span class="ic">💲</span>Tarif</button>
       </nav>
 
       <div class="ek-wrap">
@@ -129,12 +173,12 @@
             <div class="ek-prog"><div id="rBar"></div></div>
             <div class="ek-mut" id="rProg"></div>
             <label>Unit (Bangunan • Pintu)</label>
-            <select id="rUnit"></select>
+            <div class="ek-step"><button type="button" id="rPrev" title="Unit sebelum">◀</button><select id="rUnit"></select><button type="button" id="rNext" title="Unit seterusnya">▶</button></div>
             <div class="ek-info" id="rInfo"></div>
             <div id="rExisting" class="ek-warn hide"></div>
             <div class="ek-row">
               <div><label>Bacaan Lepas (kWh)</label><input type="number" id="rLepas" inputmode="decimal" step="any"></div>
-              <div><label>Bacaan Kini (kWh)</label><input type="number" id="rKini" inputmode="decimal" step="any" placeholder="Baca dari meter"></div>
+              <div><label>Bacaan Kini (kWh)</label><input type="number" id="rKini" inputmode="decimal" step="any" placeholder="Bacaan baru"></div>
             </div>
             <div class="ek-mut" id="rLepasSrc" style="margin-top:4px"></div>
             <div class="ek-res">
@@ -148,7 +192,7 @@
             <label>Gambar Meter (pilihan)</label>
             <input type="file" id="rFoto" accept="image/*" capture="environment">
             <img id="rFotoPrev" class="ek-photo" alt="">
-            <button class="ek-btn pri block" id="rSimpan">Simpan Bacaan</button>
+            <div class="ek-savebar"><button class="ek-btn pri block" id="rSimpan">Simpan Bacaan</button></div>
           </div>
         </div>
 
@@ -158,7 +202,7 @@
             <div><label>Bulan</label><input type="month" id="mBulan"></div>
             <button class="ek-btn sm" id="mZoomOut">−</button>
             <button class="ek-btn sm" id="mZoomIn">+</button>
-            <button class="ek-btn sm" id="mFit">Muat Skrin</button>
+            <button class="ek-btn sm" id="mFit">⤢</button>
           </div>
           <div class="ek-legend">
             <span><i style="background:#E2E8F0"></i>Belum</span>
@@ -167,7 +211,7 @@
             <span id="mCount" style="margin-left:auto;font-weight:700;color:var(--ink)"></span>
           </div>
           <div id="ekMapBox"></div>
-          <p class="ek-mut">Tekan satu pintu untuk merekod bacaannya. Kedudukan bangunan ikut Pelan di halaman utama.</p>
+          <p class="ek-mut">Tekan satu pintu untuk merekod bacaannya. Cubit dua jari untuk zum. Kedudukan bangunan ikut Pelan di halaman utama.</p>
         </div>
 
         <!-- ============ RINGKASAN ============ -->
@@ -184,7 +228,8 @@
             <div class="sum-card plain"><b id="sKwh">0</b><span>Jumlah kWh</span></div>
             <div class="sum-card plain"><b id="sRm" style="color:var(--warn)">RM 0.00</b><span>Jumlah caj</span></div>
           </div>
-          <div class="ek-card ek-scroll">
+          <div class="ek-mlist" id="sList"></div>
+          <div class="ek-card ek-scroll ek-dtable">
             <table class="ek-tbl">
               <thead><tr><th>Pintu</th><th>Penghuni</th><th class="n">Lepas</th><th class="n">Kini</th><th class="n">kWh</th><th class="n">Caj (RM)</th><th class="noprint"></th></tr></thead>
               <tbody id="sBody"></tbody>
@@ -369,7 +414,8 @@ function renderRekod(force) {
   $('rInfo').innerHTML = `<div><b>Bangunan</b>${escapeHTML(u.bangunan)}</div><div><b>Penghuni</b>${escapeHTML(u.nama || '-')}</div><div><b>No. Meter</b>${escapeHTML(u.noMeter || '-')}</div>`;
   if (ex) {
     $('rExisting').innerHTML = `Sudah direkod bulan ini: ${ex.bacaanKini} kWh, ${rm(ex.amaun)}${ex.direkodOleh ? ' oleh ' + escapeHTML(ex.direkodOleh) : ''}. Simpan semula akan mengemaskini.` +
-      (ex.gambar ? ` <a href="gambar.html?p=${encodeURIComponent(ex.gambar)}" target="_blank">📷 Lihat gambar</a>` : '');
+      (ex.gambar ? ` <a href="gambar.html?p=${encodeURIComponent(ex.gambar)}" target="_blank">📷 Lihat gambar</a>` : '') +
+      `<div style="margin-top:8px"><button class="ek-btn sm bad" onclick="delReading('${escapeHTML(u.key)}','${bulan}')">✕ Padam bacaan ini</button></div>`;
     $('rExisting').classList.remove('hide');
   } else $('rExisting').classList.add('hide');
   $('rLepasSrc').textContent = lp.src;
@@ -399,6 +445,12 @@ function calcLive() {
 }
 $('rBulan').onchange = () => { renderUnitSelect(); renderRekod(true); };
 $('rUnit').onchange = () => renderRekod(true);
+function stepUnit(d) {
+  const sel = $('rUnit'), n = sel.options.length; if (!n) return;
+  sel.selectedIndex = (sel.selectedIndex + d + n) % n; renderRekod(true);
+}
+$('rPrev').onclick = () => stepUnit(-1);
+$('rNext').onclick = () => stepUnit(1);
 $('rBelum').onchange = () => { renderUnitSelect(); renderRekod(false); };
 $('rLepas').oninput = $('rKini').oninput = () => { formDirty = true; calcLive(); };
 $('rFoto').onchange = e => {
@@ -432,6 +484,7 @@ $('rSimpan').onclick = async () => {
     if (next) { renderUnitSelect(); $('rUnit').value = next.key; }
     renderUnitSelect(); renderRekod(true);
     $('ekView').scrollTop = 0;
+    if (next) setTimeout(() => $('rKini').focus(), 50);   // terus taip bacaan unit seterusnya
   } catch (e) { toast('Gagal simpan: ' + e.message); }
   btn.disabled = false; btn.textContent = 'Simpan Bacaan';
 };
@@ -509,6 +562,26 @@ function zoomMap(f) {
   renderMap();
   box.scrollLeft = cx * mapZoom - box.clientWidth / 2; box.scrollTop = cy * mapZoom - box.clientHeight / 2;
 }
+/* cubit dua jari untuk zum (telefon) */
+(() => {
+  const box = $('ekMapBox'); let pinch = null;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  box.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2 || !mapBounds) return;
+    const r = box.getBoundingClientRect(), t = e.touches;
+    const mx = (t[0].clientX + t[1].clientX) / 2 - r.left, my = (t[0].clientY + t[1].clientY) / 2 - r.top;
+    pinch = { d: dist(t), z: mapZoom, mx, my, cx: (box.scrollLeft + mx) / mapZoom, cy: (box.scrollTop + my) / mapZoom };
+  }, { passive: true });
+  box.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    mapZoom = Math.max(0.2, Math.min(4, pinch.z * dist(e.touches) / pinch.d));
+    const svg = box.querySelector('svg'); if (!svg) return;
+    svg.setAttribute('width', Math.round(mapBounds.w * mapZoom)); svg.setAttribute('height', Math.round(mapBounds.h * mapZoom));
+    box.scrollLeft = pinch.cx * mapZoom - pinch.mx; box.scrollTop = pinch.cy * mapZoom - pinch.my;
+  }, { passive: false });
+  box.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+})();
 $('mZoomIn').onclick = () => zoomMap(1.3);
 $('mZoomOut').onclick = () => zoomMap(1 / 1.3);
 $('mFit').onclick = fitMap;
@@ -533,6 +606,19 @@ function renderRingkasan() {
     html += `<tr><td>${escapeHTML(u.pintu)}</td><td>${escapeHTML(u.nama)}</td><td class="n">${b.bacaanLepas}</td><td class="n">${b.bacaanKini}</td><td class="n">${b.kwh}${b.kwh > HIGH() ? ' <span class="ek-pill hi">tinggi</span>' : ''}</td><td class="n">${(b.amaun || 0).toFixed(2)}</td>
       <td class="noprint">${b.gambar ? `<a class="ek-btn sm" href="gambar.html?p=${encodeURIComponent(b.gambar)}" target="_blank">📷</a> ` : ''}<button class="ek-btn sm" onclick="goRekod('${escapeHTML(u.key)}','${bulan}')">Ubah</button> <button class="ek-btn sm bad" onclick="delReading('${escapeHTML(u.key)}','${bulan}')">✕</button></td></tr>`;
   });
+  // senarai kad untuk telefon
+  const grp = {};
+  rows.forEach(u => { const b = bacaanOf(u.key, bulan), g = grp[u.bangunan] || (grp[u.bangunan] = { n: 0, d: 0, rm: 0 }); g.n++; if (b) { g.d++; g.rm += b.amaun || 0; } });
+  let mh = '', mb = null;
+  rows.forEach(u => {
+    const b = bacaanOf(u.key, bulan), k = escapeHTML(u.key);
+    if (u.bangunan !== mb) { mb = u.bangunan; const g = grp[mb]; mh += `<div class="ek-mgrp"><span>🏠 ${escapeHTML(mb)}</span><small>${g.d}/${g.n} • ${rm(g.rm)}</small></div>`; }
+    mh += b
+      ? `<div class="ek-mi ${b.kwh > HIGH() ? 'hi' : ''}" onclick="goRekod('${k}','${bulan}')"><div><b>${escapeHTML(u.pintu)}</b><small>${escapeHTML(u.nama || '-')} • ${b.bacaanLepas} → ${b.bacaanKini}</small></div>
+          <div class="r"><b>${rm(b.amaun)}</b><small>${b.kwh} kWh${b.kwh > HIGH() ? ' ⚠️' : ''}${b.gambar ? ' 📷' : ''}</small></div></div>`
+      : `<div class="ek-mi pend" onclick="goRekod('${k}','${bulan}')"><div><b>${escapeHTML(u.pintu)}</b><small>${escapeHTML(u.nama || '-')}</small></div><div class="r"><span class="ek-pill">Belum ›</span></div></div>`;
+  });
+  $('sList').innerHTML = mh || `<div class="empty-state" style="margin-top:20px">${all.length ? 'Tiada padanan.' : (elementsLoaded ? 'Tiada Rumah Pekerja dalam Pelan.' : 'Memuatkan...')}</div>`;
   $('sBody').innerHTML = html || `<tr><td colspan="7" class="ek-mut">${all.length ? 'Tiada padanan.' : (elementsLoaded ? 'Tiada Rumah Pekerja dalam Pelan.' : 'Memuatkan...')}</td></tr>`;
   $('sFoot').innerHTML = rows.length ? `<tr><td colspan="4">Jumlah (${rows.length} unit)</td><td class="n">${r2(tk)}</td><td class="n">${tr.toFixed(2)}</td><td class="noprint"></td></tr>` : '';
 }
@@ -567,8 +653,8 @@ function renderMeter(countOnly) {
   list.forEach(u => {
     if (u.bangunan !== lastB) { lastB = u.bangunan; html += `<tr class="grp"><td colspan="4">🏠 ${escapeHTML(u.bangunan)}</td></tr>`; }
     html += `<tr><td>${escapeHTML(u.pintu)}</td><td>${escapeHTML(u.nama)}</td>
-      <td><input value="${escapeHTML(u.noMeter)}" onchange="saveMeter('${escapeHTML(u.key)}','noMeter',this.value.trim())"></td>
-      <td><input type="number" inputmode="decimal" step="any" value="${u.bacaanAwal ?? ''}" onchange="saveMeter('${escapeHTML(u.key)}','bacaanAwal',this.value===''?null:Number(this.value))"></td></tr>`;
+      <td><input placeholder="No. Meter" value="${escapeHTML(u.noMeter)}" onchange="saveMeter('${escapeHTML(u.key)}','noMeter',this.value.trim())"></td>
+      <td><input type="number" inputmode="decimal" step="any" placeholder="Bacaan Awal" value="${u.bacaanAwal ?? ''}" onchange="saveMeter('${escapeHTML(u.key)}','bacaanAwal',this.value===''?null:Number(this.value))"></td></tr>`;
   });
   $('tBody').innerHTML = html || `<tr><td colspan="4" class="ek-mut">${elementsLoaded ? 'Tiada unit.' : 'Memuatkan...'}</td></tr>`;
 }
