@@ -149,7 +149,7 @@ input:focus,select:focus{outline:2px solid rgba(29,111,184,.35);border-color:var
 .camera-controls{display:flex;gap:12px;margin-top:16px;width:100%;max-width:500px}
 .btn-capture,.btn-cancel-cam{flex:1;padding:12px;border:0;border-radius:8px;font-weight:600;cursor:pointer;color:#fff}
 .btn-capture{background:var(--brand)}.btn-cancel-cam{background:#475569}
-#login-overlay{display:flex;position:fixed;inset:0;background:linear-gradient(160deg,var(--nav),#16467A);z-index:2000;align-items:center;justify-content:center;padding:20px}
+#login-overlay{display:none;position:fixed;inset:0;background:linear-gradient(160deg,var(--nav),#16467A);z-index:2000;align-items:center;justify-content:center;padding:20px}
 .login-box{background:#fff;border-radius:16px;padding:28px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .login-box h2{margin:0 0 4px;color:var(--nav);font-size:20px}
 .login-box p{margin:0 0 18px;color:var(--mut);font-size:13px}
@@ -982,12 +982,14 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
     function initFirebase() {
       const loginMsg = document.getElementById('loginMessage');
       if (firebaseConfig.apiKey.startsWith('PASTE') || firebaseConfig.appId.startsWith('PASTE')) {
+        document.getElementById('login-overlay').style.display = 'flex';
         loginMsg.innerHTML = '⚙️ <b>Firebase belum disambung.</b><br>Sila kemaskini <code>firebaseConfig</code>.';
         document.getElementById('loginForm').style.display = 'none';
         return;
       }
       firebase.initializeApp(firebaseConfig);
       db = firebase.database();
+      firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});   // stay signed in on this phone across pages and restarts
       firebase.auth().onAuthStateChanged(user => {
         if (user && user.isAnonymous) { firebase.auth().signOut(); return; }   // QR room pages use anonymous sessions: never let them into the app
         if (user) {

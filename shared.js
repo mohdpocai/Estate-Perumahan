@@ -354,6 +354,7 @@ function changeLayout(id) {
 function initFirebase() {
   firebase.initializeApp(firebaseConfig);
   db = firebase.database();
+  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});   // stay signed in on this phone across pages and restarts
   firebase.auth().onAuthStateChanged(user => {
     if (user && user.isAnonymous) { firebase.auth().signOut(); return; }   // QR room pages use anonymous sessions: never let them into the app
     if (user) {
