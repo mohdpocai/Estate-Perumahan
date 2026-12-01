@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Elektrik (kWh) - LP2</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <link rel="stylesheet" href="shared.css?v=6">
+  <style>
+    #ekView{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .ek-tabs{display:flex;background:var(--sf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+    .ek-tabs button{flex:1;border:0;background:none;padding:12px 6px;font-size:14px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer}
+    .ek-tabs button.on{color:var(--nav);border-bottom-color:#E8A317}
+    .ek-wrap{max-width:960px;margin:0 auto;padding:14px}
+    .ek-card{background:var(--sf);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+    .ek-card h3{margin:0 0 8px;font-size:15px}
+    .ek-wrap label{display:block;font-size:11px;color:var(--mut);margin:10px 0 4px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+    .ek-wrap input:not([type=checkbox]),.ek-wrap select{width:100%;padding:10px 12px;border:1px solid #CBD5E1;border-radius:8px;font-size:16px;background:#fff;color:var(--ink);box-sizing:border-box}
+    .ek-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .ek-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
+    .ek-btn.pri{background:#E8A317;border-color:#E8A317;color:#3B2800}
+    .ek-btn.dark{background:var(--nav);border-color:var(--nav);color:#fff}
+    .ek-btn.bad{color:var(--bad)}
+    .ek-btn.sm{padding:5px 10px;font-size:12px}
+    .ek-btn.block{width:100%;margin-top:14px;padding:14px;font-size:15px}
+    .ek-btn:disabled{opacity:.5}
+    .ek-info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+    .ek-info div{background:var(--bg);border-radius:8px;padding:8px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+    .ek-info b{display:block;font-size:10px;color:var(--mut);text-transform:uppercase}
+    .ek-res{background:var(--nav);color:#fff;border-radius:var(--r);padding:14px;margin-top:14px}
+    .ek-res .big{display:flex;justify-content:space-between;align-items:flex-end}
+    .ek-res .v{font-size:26px;font-weight:800}.ek-res .rm{color:#F5B83D}
+    .ek-res small{opacity:.7;font-size:12px}
+    .ek-res table{width:100%;margin-top:10px;border-collapse:collapse;font-size:13px}
+    .ek-res td{padding:4px 0;border-top:1px solid rgba(255,255,255,.15)}.ek-res td:last-child{text-align:right}
+    .ek-warn{background:#FFFBEB;color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
+    .ek-err{background:#FEF2F2;color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
+    .ek-mut{color:var(--mut);font-size:12px}
+    .ek-prog{height:8px;background:#E2E8F0;border-radius:9px;overflow:hidden;margin:12px 0 6px}
+    .ek-prog div{height:100%;background:var(--ok);width:0;transition:.3s}
+    .ek-tbl{width:100%;border-collapse:collapse;font-size:13px}
+    .ek-tbl th{text-align:left;font-size:10px;color:var(--mut);text-transform:uppercase;padding:8px 6px;border-bottom:2px solid var(--line);white-space:nowrap}
+    .ek-tbl td{padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+    .ek-tbl .n{text-align:right}
+    .ek-tbl tr.pend td{color:#A0AEC0}
+    .ek-tbl tr.grp td{background:var(--bg);font-weight:700;color:var(--nav)}
+    .ek-tbl tfoot td{font-weight:800;border-top:2px solid var(--line)}
+    .ek-tbl input{padding:6px 8px!important;font-size:14px!important}
+    .ek-scroll{overflow-x:auto}
+    .ek-pill{font-size:10px;padding:2px 7px;border-radius:9px;background:#EEF2F6;color:var(--mut);font-weight:600}
+    .ek-pill.hi{background:#FEF3C7;color:var(--warn)}
+    .ek-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+    .ek-bar>div{flex:1;min-width:140px}
+    .ek-photo{max-width:100%;max-height:200px;border-radius:8px;margin-top:8px;display:none}
+    #ekMapBox{overflow:auto;background:#F8FAFC;border:1px solid var(--line);border-radius:var(--r);height:62vh;touch-action:pan-x pan-y}
+    #ekMapBox svg{display:block}
+    .ek-cell{cursor:pointer}
+    .ek-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 0}
+    .ek-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid #94A3B8}
+    .ek-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:11px 18px;border-radius:30px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:200}
+    .ek-toast.show{opacity:1}
+    .hide{display:none!important}
+    .printhead{display:none}
+    @media (max-width:560px){.ek-info{grid-template-columns:1fr 1fr}}
+    @media print{
+      body{overflow:visible!important;height:auto}
+      #app-container{height:auto}
+      #app-header,.ek-tabs,.ek-bar,.noprint,.ek-toast{display:none!important}
+      #ekView{overflow:visible}
+      .ek-page{display:none!important} #pg-ringkasan{display:block!important}
+      .printhead{display:block}
+      .ek-card{border:0;padding:0}
+    }
+  </style>
+</head>
+<body>
+
+  <div id="login-overlay">
+    <div class="login-box">
+      <h2>🏘️ Pengurusan LP2</h2>
+      <p id="loginMessage">Sila log masuk untuk mengakses rekod.</p>
+      <div id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Emel" autocomplete="username">
+        <input type="password" id="loginPassword" placeholder="Kata laluan" autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
+        <button onclick="doLogin()">Log Masuk</button>
+      </div>
+      <div id="loginError"></div>
+    </div>
+  </div>
+
+  <div id="app-container">
+    <header id="app-header">
+      <div class="brand"><span class="logo">LP2</span><span class="brand-text">Pengurusan Rumah Pekerja</span></div>
+      <select id="layoutSelect" onchange="changeLayout(this.value)" title="Pilih layout"></select>
+      <div class="nav-dd">
+        <button class="nav-dd-btn" onclick="toggleNavDd(event)"><span>⚡ Elektrik</span> ▾</button>
+        <div class="nav-dd-menu" id="navDdMenu">
+          <a href="kerosakan.html">⚠️ Kerosakan <span class="tab-count" id="defectCount">0</span></a>
+          <a href="ringkasan.html">📊 Ringkasan</a>
+          <a class="active" href="elektrik.html">⚡ Elektrik</a>
+          <hr>
+          <div class="dd-sub">Pengurusan rumah</div>
+          <a data-main="#list" href="#">📋 Senarai</a>
+          <a data-main="#map" href="#">🗺️ Pelan</a>
+        </div>
+      </div>
+      <input type="text" id="headerSearch" placeholder="Cari bangunan, pintu, penghuni atau no. meter..." oninput="onSearchInput()">
+      <span id="syncStatus">...</span>
+      <button class="icon-btn" onclick="doLogout()" title="Log Keluar">⎋</button>
+    </header>
+
+    <div id="ekView">
+      <nav class="ek-tabs">
+        <button data-pg="rekod" class="on">Rekod</button>
+        <button data-pg="pelan">Pelan</button>
+        <button data-pg="ringkasan">Ringkasan</button>
+        <button data-pg="meter">Meter</button>
+        <button data-pg="tarif">Tarif</button>
+      </nav>
+
+      <div class="ek-wrap">
+        <!-- ============ REKOD ============ -->
+        <div class="ek-page" id="pg-rekod">
+          <div class="ek-card">
+            <div class="ek-row">
+              <div><label>Bulan</label><input type="month" id="rBulan"></div>
+              <div><label>&nbsp;</label><label style="text-transform:none;font-size:13px;display:flex;gap:6px;align-items:center;margin:12px 0 0;color:var(--ink)"><input type="checkbox" id="rBelum"> Belum direkod sahaja</label></div>
+            </div>
+            <div class="ek-prog"><div id="rBar"></div></div>
+            <div class="ek-mut" id="rProg"></div>
+            <label>Unit (Bangunan • Pintu)</label>
+            <select id="rUnit"></select>
+            <div class="ek-info" id="rInfo"></div>
+            <div id="rExisting" class="ek-warn hide"></div>
+            <div class="ek-row">
+              <div><label>Bacaan Lepas (kWh)</label><input type="number" id="rLepas" inputmode="decimal" step="any"></div>
+              <div><label>Bacaan Kini (kWh)</label><input type="number" id="rKini" inputmode="decimal" step="any" placeholder="Baca dari meter"></div>
+            </div>
+            <div class="ek-mut" id="rLepasSrc" style="margin-top:4px"></div>
+            <div class="ek-res">
+              <div class="big">
+                <div><small>Penggunaan</small><div class="v" id="rKwh">0 kWh</div></div>
+                <div style="text-align:right"><small>Caj</small><div class="v rm" id="rRm">RM 0.00</div></div>
+              </div>
+              <table id="rBreak"></table>
+            </div>
+            <div id="rMsg"></div>
+            <label>Gambar Meter (pilihan)</label>
+            <input type="file" id="rFoto" accept="image/*" capture="environment">
+            <img id="rFotoPrev" class="ek-photo" alt="">
+            <button class="ek-btn pri block" id="rSimpan">Simpan Bacaan</button>
+          </div>
+        </div>
+
+        <!-- ============ PELAN ============ -->
+        <div class="ek-page hide" id="pg-pelan">
+          <div class="ek-bar">
+            <div><label>Bulan</label><input type="month" id="mBulan"></div>
+            <button class="ek-btn sm" id="mZoomOut">−</button>
+            <button class="ek-btn sm" id="mZoomIn">+</button>
+            <button class="ek-btn sm" id="mFit">Muat Skrin</button>
+          </div>
+          <div class="ek-legend">
+            <span><i style="background:#E2E8F0"></i>Belum</span>
+            <span><i style="background:#86EFAC"></i>Sudah direkod</span>
+            <span><i style="background:#FCD34D"></i>Melebihi had (tinggi)</span>
+            <span id="mCount" style="margin-left:auto;font-weight:700;color:var(--ink)"></span>
+          </div>
+          <div id="ekMapBox"></div>
+          <p class="ek-mut">Tekan satu pintu untuk merekod bacaannya. Kedudukan bangunan ikut Pelan di halaman utama.</p>
+        </div>
+
+        <!-- ============ RINGKASAN ============ -->
+        <div class="ek-page hide" id="pg-ringkasan">
+          <div class="ek-bar">
+            <div><label>Bulan</label><input type="month" id="sBulan"></div>
+            <div><label>Tapis</label><select id="sTapis"><option value="semua">Semua</option><option value="belum">Belum direkod</option><option value="sudah">Sudah direkod</option><option value="tinggi">Penggunaan tinggi</option></select></div>
+            <button class="ek-btn" id="sCsv">⬇ Excel</button>
+            <button class="ek-btn dark" id="sPrint">🖨 PDF</button>
+          </div>
+          <div class="printhead"><h2 style="margin:0">Ringkasan Elektrik Labour Quarters – <span id="sLayout"></span></h2><div id="sMonth"></div></div>
+          <div class="sum-row">
+            <div class="sum-card plain"><b id="sCount">0/0</b><span>Unit direkod</span></div>
+            <div class="sum-card plain"><b id="sKwh">0</b><span>Jumlah kWh</span></div>
+            <div class="sum-card plain"><b id="sRm" style="color:var(--warn)">RM 0.00</b><span>Jumlah caj</span></div>
+          </div>
+          <div class="ek-card ek-scroll">
+            <table class="ek-tbl">
+              <thead><tr><th>Pintu</th><th>Penghuni</th><th class="n">Lepas</th><th class="n">Kini</th><th class="n">kWh</th><th class="n">Caj (RM)</th><th class="noprint"></th></tr></thead>
+              <tbody id="sBody"></tbody>
+              <tfoot id="sFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ METER ============ -->
+        <div class="ek-page hide" id="pg-meter">
+          <div class="ek-card">
+            <h3>No. Meter &amp; Bacaan Awal</h3>
+            <p class="ek-mut" style="margin:0">Unit diambil terus dari Pelan (setiap Pintu dalam Rumah Pekerja). Isi bacaan meter semasa sebagai <b>Bacaan Awal</b> sekali sahaja, sebelum rekod bulan pertama. Simpan automatik bila keluar dari kotak.</p>
+            <div class="ek-mut" id="tCount" style="margin-top:8px;font-weight:700"></div>
+          </div>
+          <div class="ek-card ek-scroll">
+            <table class="ek-tbl">
+              <thead><tr><th>Pintu</th><th>Penghuni</th><th style="min-width:120px">No. Meter</th><th style="min-width:110px">Bacaan Awal</th></tr></thead>
+              <tbody id="tBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ TARIF ============ -->
+        <div class="ek-page hide" id="pg-tarif">
+          <div class="ek-card">
+            <h3>Kadar Tarif (blok)</h3>
+            <p class="ek-mut" style="margin-top:0">Setiap blok dikenakan kadarnya sendiri. Biarkan "Had Atas" kosong pada blok terakhir untuk tiada had.</p>
+            <table class="ek-tbl">
+              <thead><tr><th>Dari (kWh)</th><th>Had Atas (kWh)</th><th>Kadar (RM/kWh)</th><th></th></tr></thead>
+              <tbody id="fBody"></tbody>
+            </table>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button class="ek-btn sm" id="fTambah">+ Tambah Blok</button>
+              <button class="ek-btn sm" id="fReset">Set Semula Asal</button>
+              <button class="ek-btn pri sm" id="fSimpan" style="margin-left:auto">Simpan Tarif</button>
+            </div>
+            <label>Had amaran penggunaan tinggi (kWh)</label>
+            <input type="number" id="fHigh" inputmode="numeric">
+            <label>Uji kiraan (kWh)</label>
+            <input type="number" id="fUji" placeholder="cth: 350" inputmode="decimal">
+            <div class="ek-mut" id="fUjiOut" style="margin-top:6px;font-size:13px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ek-toast" id="toast"></div>
+
+  <script src="shared.js?v=5"></script>
+  <script>
+/* ==================== ELEKTRIK (kWh) ====================
+   Data Firebase (setiap layout):
+     layouts/<l>/elektrik/tarif                 blok tarif + had amaran
+     layouts/<l>/elektrik/meter/<unit>          { noMeter, bacaanAwal }
+     layouts/<l>/elektrik/bacaan/<YYYY-MM>/<unit> bacaan sebulan
+   <unit> = <buildingId>__<nombor pintu dari 0>, sama seperti QR bilik. */
+
+const DEFAULT_TARIF = { high: 450, blok: [
+  { dari: 0,   had: 200,  kadar: 0    },
+  { dari: 200, had: 300,  kadar: 0.35 },
+  { dari: 300, had: 400,  kadar: 0.45 },
+  { dari: 400, had: null, kadar: 0.55 }
+]};
+
+let EK = { tarif: DEFAULT_TARIF, meter: {}, bacaan: {} };
+let ekLayout = null, ekLoaded = false;
+let curPage = 'rekod';
+
+const $ = id => document.getElementById(id);
+const num = v => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+const r2 = n => Math.round(n * 100) / 100;
+const rm = n => 'RM ' + (Number(n) || 0).toFixed(2);
+const nat = (a, b) => String(a || '').localeCompare(String(b || ''), 'ms', { numeric: true, sensitivity: 'base' });
+const thisMonth = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const monthLabel = m => { if (!m) return ''; const [y, mo] = m.split('-'); return new Date(y, mo - 1, 1).toLocaleDateString('ms-MY', { month: 'long', year: 'numeric' }); };
+const tarif = () => (EK.tarif && EK.tarif.blok && EK.tarif.blok.length) ? EK.tarif : DEFAULT_TARIF;
+const HIGH = () => Number(tarif().high) || 450;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2300); }
+const ekBase = () => 'layouts/' + currentLayoutId + '/elektrik/';
+
+/* ---------- kiraan ---------- */
+function kiraCaj(kwh, blok) {
+  const rows = []; let total = 0;
+  if (!(kwh > 0)) return { total: 0, rows };
+  for (const t of blok) {
+    const atas = (t.had === null || t.had === '' || t.had === undefined) ? Infinity : Number(t.had);
+    const unit = Math.max(0, Math.min(kwh, atas) - Number(t.dari));
+    if (unit <= 0) continue;
+    const caj = r2(unit * Number(t.kadar));
+    total += caj;
+    rows.push({ label: (Number(t.dari) + 1) + (atas === Infinity ? ' ke atas' : ' – ' + atas) + ' kWh', unit: r2(unit), kadar: Number(t.kadar), caj });
+  }
+  return { total: r2(total), rows };
+}
+
+/* ---------- unit dari Pelan ---------- */
+function allUnits() {
+  const out = [];
+  elements.filter(e => e.type === 'building' && e.category === 'pekerja').forEach(item => (item.doors || []).forEach((door, di) => {
+    const key = item.id + '__' + di, m = (EK.meter || {})[key] || {};
+    out.push({ key, item, di, bangunan: item.name || 'Rumah Pekerja',
+      pintu: (door.label && door.label.trim()) || ('Pintu ' + (di + 1)),
+      nama: (door.nama || '').trim(), noMeter: m.noMeter || '', bacaanAwal: num(m.bacaanAwal) });
+  }));
+  return out.sort((a, b) => nat(a.bangunan, b.bangunan) || a.di - b.di);
+}
+const unitName = u => u.bangunan + ' • ' + u.pintu;
+const matchUnit = u => !searchQuery || [u.bangunan, u.pintu, u.nama, u.noMeter].some(v => String(v || '').toLowerCase().includes(searchQuery));
+const bacaanOf = (key, bulan) => ((EK.bacaan || {})[bulan] || {})[key];
+function bacaanLepas(u, bulan) {
+  const months = Object.keys(EK.bacaan || {}).filter(m => m < bulan && EK.bacaan[m][u.key]).sort().reverse();
+  if (months.length) return { val: num(EK.bacaan[months[0]][u.key].bacaanKini), src: 'Dari bacaan ' + monthLabel(months[0]) };
+  if (u.bacaanAwal !== null) return { val: u.bacaanAwal, src: 'Dari bacaan awal meter (tab Meter)' };
+  return { val: null, src: 'Tiada bacaan sebelum ini – isi Bacaan Awal di tab Meter atau taip di sini' };
+}
+
+/* ---------- Firebase elektrik ---------- */
+function attachEkListener() {
+  if (!dbReady) {   // log keluar
+    if (ekLayout && db) db.ref('layouts/' + ekLayout + '/elektrik').off();
+    ekLayout = null; ekLoaded = false; EK = { tarif: DEFAULT_TARIF, meter: {}, bacaan: {} };
+    return;
+  }
+  if (!db || !currentLayoutId || ekLayout === currentLayoutId) return;
+  if (ekLayout) db.ref('layouts/' + ekLayout + '/elektrik').off();
+  ekLayout = currentLayoutId; ekLoaded = false; EK = { tarif: DEFAULT_TARIF, meter: {}, bacaan: {} };
+  const at = currentLayoutId;
+  db.ref(ekBase()).on('value', snap => {
+    if (at !== currentLayoutId) return;
+    const v = snap.val() || {};
+    EK = { tarif: v.tarif || DEFAULT_TARIF, meter: v.meter || {}, bacaan: v.bacaan || {} };
+    ekLoaded = true;
+    renderPage();
+  }, err => toast('Ralat baca elektrik: ' + err.message));
+}
+
+/* ---------- tab ---------- */
+document.querySelectorAll('.ek-tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
+function showPage(p) {
+  curPage = p;
+  document.querySelectorAll('.ek-tabs button').forEach(b => b.classList.toggle('on', b.dataset.pg === p));
+  document.querySelectorAll('.ek-page').forEach(s => s.classList.toggle('hide', s.id !== 'pg-' + p));
+  $('ekView').scrollTop = 0;
+  renderPage(true);
+}
+
+/* dipanggil oleh shared.js bila data berubah */
+function renderPage(force) {
+  updateDefectBadge();
+  attachEkListener();
+  renderUnitSelect(); renderRekod(false);
+  if (curPage === 'pelan') { if (!mapFitted && elementsLoaded) fitMap(); else renderMap(); }
+  if (curPage === 'ringkasan') renderRingkasan();
+  if (curPage === 'meter') renderMeter(!force && $('tBody').contains(document.activeElement));
+  if (curPage === 'tarif' && force) renderTarif();
+}
+
+/* ================= REKOD ================= */
+let fotoData = '', formKey = '', formDirty = false;
+function renderUnitSelect() {
+  const sel = $('rUnit'), bulan = $('rBulan').value, belum = $('rBelum').checked;
+  const cur = sel.value || new URLSearchParams(location.search).get('unit') || '';
+  const all = allUnits(), done = all.filter(u => bacaanOf(u.key, bulan)).length;
+  $('rProg').textContent = elementsLoaded ? `Direkod ${done} / ${all.length} unit – ${monthLabel(bulan)}` + (all.length && done === all.length ? ' ✓ Siap!' : '') : 'Memuatkan...';
+  $('rBar').style.width = all.length ? (done / all.length * 100) + '%' : '0';
+  const list = all.filter(u => (matchUnit(u) && (!belum || !bacaanOf(u.key, bulan))) || u.key === cur);
+  let html = '', lastB = null;
+  list.forEach(u => {
+    if (u.bangunan !== lastB) { if (lastB !== null) html += '</optgroup>'; html += `<optgroup label="${escapeHTML(u.bangunan)}">`; lastB = u.bangunan; }
+    html += `<option value="${escapeHTML(u.key)}">${escapeHTML(u.pintu)}${u.nama ? ' – ' + escapeHTML(u.nama) : ''}${bacaanOf(u.key, bulan) ? ' ✓' : ''}</option>`;
+  });
+  if (lastB !== null) html += '</optgroup>';
+  sel.innerHTML = html || `<option value="">${all.length ? '– Tiada padanan –' : '– Tiada Rumah Pekerja dalam Pelan –'}</option>`;
+  if (list.some(u => u.key === cur)) sel.value = cur;
+}
+function curUnit() { return allUnits().find(u => u.key === $('rUnit').value); }
+function renderRekod(force) {
+  const u = curUnit(), bulan = $('rBulan').value;
+  if (!u) { $('rInfo').innerHTML = ''; $('rExisting').classList.add('hide'); formKey = ''; calcLive(); return; }
+  const ex = bacaanOf(u.key, bulan), lp = bacaanLepas(u, bulan);
+  $('rInfo').innerHTML = `<div><b>Bangunan</b>${escapeHTML(u.bangunan)}</div><div><b>Penghuni</b>${escapeHTML(u.nama || '-')}</div><div><b>No. Meter</b>${escapeHTML(u.noMeter || '-')}</div>`;
+  if (ex) {
+    $('rExisting').innerHTML = `Sudah direkod bulan ini: ${ex.bacaanKini} kWh, ${rm(ex.amaun)}${ex.direkodOleh ? ' oleh ' + escapeHTML(ex.direkodOleh) : ''}. Simpan semula akan mengemaskini.` +
+      (ex.gambar ? ` <a href="gambar.html?p=${encodeURIComponent(ex.gambar)}" target="_blank">📷 Lihat gambar</a>` : '');
+    $('rExisting').classList.remove('hide');
+  } else $('rExisting').classList.add('hide');
+  $('rLepasSrc').textContent = lp.src;
+  const k = u.key + '|' + bulan;
+  if (force || formKey !== k || !formDirty) {   // jangan padam apa yang sedang ditaip bila data lain dikemaskini
+    if (formKey !== k || force) { fotoData = ''; $('rFoto').value = ''; $('rFotoPrev').style.display = 'none'; }
+    formKey = k; formDirty = false;
+    $('rLepas').value = ex ? (ex.bacaanLepas ?? '') : (lp.val ?? '');
+    $('rKini').value = ex ? (ex.bacaanKini ?? '') : '';
+  }
+  calcLive();
+}
+function calcLive() {
+  const lepas = num($('rLepas').value), kini = num($('rKini').value);
+  let msg = '', kwh = 0;
+  if (lepas !== null && kini !== null) {
+    kwh = r2(kini - lepas);
+    if (kwh < 0) { msg = '<div class="ek-err">Bacaan kini lebih rendah dari bacaan lepas. Semak semula (jika meter ditukar, betulkan bacaan lepas).</div>'; kwh = 0; }
+    else if (kwh > HIGH()) msg = `<div class="ek-warn">Penggunaan melebihi ${HIGH()} kWh – sila semak bacaan.</div>`;
+  }
+  const c = kiraCaj(kwh, tarif().blok);
+  $('rKwh').textContent = kwh + ' kWh';
+  $('rRm').textContent = rm(c.total);
+  $('rBreak').innerHTML = c.rows.map(x => `<tr><td>${x.label}</td><td>${x.unit} × RM${x.kadar.toFixed(2)}</td><td>${rm(x.caj)}</td></tr>`).join('');
+  $('rMsg').innerHTML = msg;
+  return { lepas, kini, kwh, amaun: c.total, valid: lepas !== null && kini !== null && kini >= lepas };
+}
+$('rBulan').onchange = () => { renderUnitSelect(); renderRekod(true); };
+$('rUnit').onchange = () => renderRekod(true);
+$('rBelum').onchange = () => { renderUnitSelect(); renderRekod(false); };
+$('rLepas').oninput = $('rKini').oninput = () => { formDirty = true; calcLive(); };
+$('rFoto').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ev => { fotoData = ev.target.result; $('rFotoPrev').src = fotoData; $('rFotoPrev').style.display = 'block'; };
+  rd.readAsDataURL(f);
+};
+$('rSimpan').onclick = async () => {
+  const u = curUnit(), bulan = $('rBulan').value;
+  if (!dbReady) return toast('Belum log masuk / tiada sambungan');
+  if (!u) return toast('Pilih unit dahulu');
+  if (!bulan) return toast('Pilih bulan');
+  const c = calcLive();
+  if (!c.valid) return toast('Semak bacaan lepas & kini');
+  const btn = $('rSimpan'); btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    const old = bacaanOf(u.key, bulan);
+    let gambar = old && old.gambar ? old.gambar : '';
+    if (fotoData) { const id = await storeNewPhoto(fotoData); if (gambar) deletePhoto(gambar); gambar = id; }
+    const user = firebase.auth().currentUser;
+    await db.ref(ekBase() + 'bacaan/' + bulan + '/' + u.key).set({
+      bangunan: u.bangunan, pintu: u.pintu, penghuni: u.nama, noMeter: u.noMeter,
+      bacaanLepas: c.lepas, bacaanKini: c.kini, kwh: c.kwh, amaun: c.amaun, gambar,
+      tarikh: new Date().toISOString(), direkodOleh: user ? user.email : ''
+    });
+    toast('✓ ' + unitName(u) + ' – ' + rm(c.amaun));
+    // terus ke unit seterusnya yang belum direkod
+    const all = allUnits(), i = all.findIndex(x => x.key === u.key);
+    const next = all.slice(i + 1).concat(all.slice(0, i)).find(x => !bacaanOf(x.key, bulan) && x.key !== u.key);
+    if (next) { renderUnitSelect(); $('rUnit').value = next.key; }
+    renderUnitSelect(); renderRekod(true);
+    $('ekView').scrollTop = 0;
+  } catch (e) { toast('Gagal simpan: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Simpan Bacaan';
+};
+function goRekod(key, bulan) {
+  if (bulan) $('rBulan').value = bulan;
+  $('rBelum').checked = false;
+  if (searchQuery) { $('headerSearch').value = ''; searchQuery = ''; }
+  renderUnitSelect(); $('rUnit').value = key; renderRekod(true); showPage('rekod');
+}
+
+/* ================= PELAN ================= */
+let mapZoom = 1, mapFitted = false, mapBounds = null;
+const COLORS = {
+  belum: '#E2E8F0', sudah: '#86EFAC', tinggi: '#FCD34D',
+  pekerja: '#D1FAE5', office: '#DBEAFE', kedai: '#FEF3C7', dewan: '#EDE9FE', store: '#FFEDD5', surau: '#CCFBF1', jalan: '#CBD5E1'
+};
+function bounds() {
+  if (!elements.length) return { x: 0, y: 0, w: 400, h: 300 };
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  elements.forEach(e => {
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2, a = (e.rotation || 0) * Math.PI / 180;
+    const hw = (Math.abs(e.w * Math.cos(a)) + Math.abs(e.h * Math.sin(a))) / 2, hh = (Math.abs(e.w * Math.sin(a)) + Math.abs(e.h * Math.cos(a))) / 2;
+    x1 = Math.min(x1, cx - hw); y1 = Math.min(y1, cy - hh); x2 = Math.max(x2, cx + hw); y2 = Math.max(y2, cy + hh);
+  });
+  const pad = 30;
+  return { x: x1 - pad, y: y1 - pad, w: x2 - x1 + pad * 2, h: y2 - y1 + pad * 2 };
+}
+function renderMap() {
+  const bulan = $('mBulan').value, box = $('ekMapBox');
+  const units = allUnits(), done = units.filter(u => bacaanOf(u.key, bulan)).length;
+  $('mCount').textContent = `${done} / ${units.length} direkod`;
+  if (!elements.length) { box.innerHTML = '<div class="empty-state">Tiada bangunan dalam Pelan.</div>'; return; }
+  mapBounds = bounds();
+  const B = mapBounds, W = Math.round(B.w * mapZoom), H = Math.round(B.h * mapZoom);
+  const st = box.scrollTop, sl = box.scrollLeft;
+  let g = '';
+  const roads = elements.filter(e => e.type !== 'building'), blds = elements.filter(e => e.type === 'building');
+  [...roads, ...blds].forEach(e => {
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    let inner = '';
+    if (e.type === 'building' && e.category === 'pekerja' && e.doors && e.doors.length) {
+      const n = e.doors.length, horiz = e.w >= e.h;
+      const cw = horiz ? e.w / n : e.w, ch = horiz ? e.h : e.h / n;
+      e.doors.forEach((d, di) => {
+        const key = e.id + '__' + di, b = bacaanOf(key, bulan);
+        const fill = !b ? COLORS.belum : (b.kwh > HIGH() ? COLORS.tinggi : COLORS.sudah);
+        const x = -e.w / 2 + (horiz ? di * cw : 0), y = -e.h / 2 + (horiz ? 0 : di * ch);
+        const tip = `${escapeHTML(e.name || 'Rumah Pekerja')} • ${escapeHTML((d.label && d.label.trim()) || 'Pintu ' + (di + 1))}${d.nama ? ' – ' + escapeHTML(d.nama) : ''}${b ? ' | ' + b.kwh + ' kWh, ' + rm(b.amaun) : ' | Belum'}`;
+        inner += `<g class="ek-cell" onclick="goRekod('${escapeHTML(key)}','${bulan}')"><title>${tip}</title>
+          <rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fill}" stroke="#475569" stroke-width="1"/>
+          <text x="${x + cw / 2}" y="${y + ch / 2 + 4}" text-anchor="middle" font-size="${Math.max(9, Math.min(13, Math.min(cw, ch) / 3))}" font-weight="700" fill="#1E293B" pointer-events="none">${di + 1}</text></g>`;
+      });
+      inner += `<rect x="${-e.w / 2}" y="${-e.h / 2}" width="${e.w}" height="${e.h}" fill="none" stroke="#0F172A" stroke-width="2" pointer-events="none"/>`;
+      inner += `<text x="0" y="${-e.h / 2 - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#0B2545" pointer-events="none">${escapeHTML(e.name || 'Rumah Pekerja')}</text>`;
+    } else {
+      const fill = COLORS[e.category] || '#E5E7EB';
+      inner += `<rect x="${-e.w / 2}" y="${-e.h / 2}" width="${e.w}" height="${e.h}" rx="4" fill="${fill}" stroke="#94A3B8"/>
+        <text x="0" y="4" text-anchor="middle" font-size="11" fill="#334155">${escapeHTML(e.type === 'building' ? (e.name || (CATEGORY_CONFIG[e.category] || {}).label || '') : (e.name || 'Jalan'))}</text>`;
+    }
+    g += `<g transform="translate(${cx},${cy}) rotate(${e.rotation || 0})">${inner}</g>`;
+  });
+  box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${B.x} ${B.y} ${B.w} ${B.h}">${g}</svg>`;
+  box.scrollTop = st; box.scrollLeft = sl;
+}
+function fitMap() {
+  if (!elements.length) { renderMap(); return; }
+  const B = bounds(), box = $('ekMapBox');
+  mapZoom = Math.max(0.2, Math.min(3, Math.min((box.clientWidth || 360) / B.w, (box.clientHeight || 400) / B.h)));
+  mapFitted = elementsLoaded;
+  renderMap();
+}
+function zoomMap(f) {
+  const box = $('ekMapBox'), cx = (box.scrollLeft + box.clientWidth / 2) / mapZoom, cy = (box.scrollTop + box.clientHeight / 2) / mapZoom;
+  mapZoom = Math.max(0.2, Math.min(4, mapZoom * f));
+  renderMap();
+  box.scrollLeft = cx * mapZoom - box.clientWidth / 2; box.scrollTop = cy * mapZoom - box.clientHeight / 2;
+}
+$('mZoomIn').onclick = () => zoomMap(1.3);
+$('mZoomOut').onclick = () => zoomMap(1 / 1.3);
+$('mFit').onclick = fitMap;
+$('mBulan').onchange = renderMap;
+
+/* ================= RINGKASAN ================= */
+function renderRingkasan() {
+  const bulan = $('sBulan').value, tapis = $('sTapis').value, all = allUnits();
+  const rec = all.map(u => bacaanOf(u.key, bulan)).filter(Boolean);
+  $('sCount').textContent = rec.length + '/' + all.length;
+  $('sKwh').textContent = r2(rec.reduce((s, b) => s + (b.kwh || 0), 0)).toLocaleString('ms-MY');
+  $('sRm').textContent = rm(rec.reduce((s, b) => s + (b.amaun || 0), 0));
+  $('sMonth').textContent = monthLabel(bulan); $('sLayout').textContent = (layouts && layouts[currentLayoutId]) || '';
+  const rows = all.filter(u => { const b = bacaanOf(u.key, bulan);
+    return matchUnit(u) && (tapis === 'semua' || (tapis === 'belum' && !b) || (tapis === 'sudah' && b) || (tapis === 'tinggi' && b && b.kwh > HIGH())); });
+  let tk = 0, tr = 0, lastB = null, html = '';
+  rows.forEach(u => {
+    const b = bacaanOf(u.key, bulan);
+    if (u.bangunan !== lastB) { lastB = u.bangunan; html += `<tr class="grp"><td colspan="7">🏠 ${escapeHTML(u.bangunan)}</td></tr>`; }
+    if (!b) { html += `<tr class="pend"><td>${escapeHTML(u.pintu)}</td><td>${escapeHTML(u.nama)}</td><td class="n">-</td><td class="n">-</td><td class="n">-</td><td class="n"><span class="ek-pill">Belum</span></td><td class="noprint"><button class="ek-btn sm" onclick="goRekod('${escapeHTML(u.key)}','${bulan}')">Rekod</button></td></tr>`; return; }
+    tk += b.kwh || 0; tr += b.amaun || 0;
+    html += `<tr><td>${escapeHTML(u.pintu)}</td><td>${escapeHTML(u.nama)}</td><td class="n">${b.bacaanLepas}</td><td class="n">${b.bacaanKini}</td><td class="n">${b.kwh}${b.kwh > HIGH() ? ' <span class="ek-pill hi">tinggi</span>' : ''}</td><td class="n">${(b.amaun || 0).toFixed(2)}</td>
+      <td class="noprint">${b.gambar ? `<a class="ek-btn sm" href="gambar.html?p=${encodeURIComponent(b.gambar)}" target="_blank">📷</a> ` : ''}<button class="ek-btn sm" onclick="goRekod('${escapeHTML(u.key)}','${bulan}')">Ubah</button> <button class="ek-btn sm bad" onclick="delReading('${escapeHTML(u.key)}','${bulan}')">✕</button></td></tr>`;
+  });
+  $('sBody').innerHTML = html || `<tr><td colspan="7" class="ek-mut">${all.length ? 'Tiada padanan.' : (elementsLoaded ? 'Tiada Rumah Pekerja dalam Pelan.' : 'Memuatkan...')}</td></tr>`;
+  $('sFoot').innerHTML = rows.length ? `<tr><td colspan="4">Jumlah (${rows.length} unit)</td><td class="n">${r2(tk)}</td><td class="n">${tr.toFixed(2)}</td><td class="noprint"></td></tr>` : '';
+}
+async function delReading(key, bulan) {
+  if (!confirm('Padam bacaan ini?')) return;
+  const b = bacaanOf(key, bulan);
+  try { await db.ref(ekBase() + 'bacaan/' + bulan + '/' + key).remove(); if (b && b.gambar) deletePhoto(b.gambar); toast('Dipadam'); }
+  catch (e) { toast('Gagal: ' + e.message); }
+}
+$('sBulan').onchange = renderRingkasan;
+$('sTapis').onchange = renderRingkasan;
+$('sPrint').onclick = () => window.print();
+$('sCsv').onclick = () => {
+  const bulan = $('sBulan').value;
+  const head = ['Bulan', 'Bangunan', 'Pintu', 'Penghuni', 'No Meter', 'Bacaan Lepas', 'Bacaan Kini', 'kWh', 'Caj (RM)', 'Direkod Oleh'];
+  const lines = [head].concat(allUnits().map(u => { const b = bacaanOf(u.key, bulan);
+    return b ? [monthLabel(bulan), u.bangunan, u.pintu, u.nama, u.noMeter, b.bacaanLepas, b.bacaanKini, b.kwh, (b.amaun || 0).toFixed(2), b.direkodOleh || '']
+             : [monthLabel(bulan), u.bangunan, u.pintu, u.nama, u.noMeter, '', '', '', '', 'BELUM DIREKOD']; }));
+  const csv = '﻿' + lines.map(l => l.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'Elektrik_' + ((layouts && layouts[currentLayoutId]) || 'LP2') + '_' + bulan + '.csv'; a.click();
+};
+
+/* ================= METER ================= */
+function renderMeter(countOnly) {
+  const all = allUnits(), list = all.filter(matchUnit);
+  const filled = all.filter(u => u.bacaanAwal !== null).length;
+  $('tCount').textContent = `${all.length} unit dalam Pelan • ${filled} ada Bacaan Awal`;
+  if (countOnly) return;   // jangan ganggu kotak yang sedang ditaip
+  let lastB = null, html = '';
+  list.forEach(u => {
+    if (u.bangunan !== lastB) { lastB = u.bangunan; html += `<tr class="grp"><td colspan="4">🏠 ${escapeHTML(u.bangunan)}</td></tr>`; }
+    html += `<tr><td>${escapeHTML(u.pintu)}</td><td>${escapeHTML(u.nama)}</td>
+      <td><input value="${escapeHTML(u.noMeter)}" onchange="saveMeter('${escapeHTML(u.key)}','noMeter',this.value.trim())"></td>
+      <td><input type="number" inputmode="decimal" step="any" value="${u.bacaanAwal ?? ''}" onchange="saveMeter('${escapeHTML(u.key)}','bacaanAwal',this.value===''?null:Number(this.value))"></td></tr>`;
+  });
+  $('tBody').innerHTML = html || `<tr><td colspan="4" class="ek-mut">${elementsLoaded ? 'Tiada unit.' : 'Memuatkan...'}</td></tr>`;
+}
+function saveMeter(key, field, val) {
+  if (!dbReady) return toast('Tiada sambungan');
+  db.ref(ekBase() + 'meter/' + key + '/' + field).set(val).then(() => toast('✓ Disimpan'), e => toast('Gagal: ' + e.message));
+}
+
+/* ================= TARIF ================= */
+let tEdit = [];
+function renderTarif() { tEdit = tarif().blok.map(t => ({ ...t })); $('fHigh').value = HIGH(); drawTarif(); }
+function drawTarif() {
+  tEdit.forEach((t, i) => { t.dari = i === 0 ? 0 : (Number(tEdit[i - 1].had) || 0); });
+  $('fBody').innerHTML = tEdit.map((t, i) => `<tr><td>${t.dari}</td>
+    <td><input type="number" value="${t.had ?? ''}" placeholder="tiada had" oninput="tEdit[${i}].had=this.value===''?null:Number(this.value)" onchange="drawTarif()"></td>
+    <td><input type="number" step="0.01" value="${t.kadar}" oninput="tEdit[${i}].kadar=Number(this.value)||0;ujiTarif()"></td>
+    <td>${tEdit.length > 1 ? `<button class="ek-btn sm bad" onclick="tEdit.splice(${i},1);drawTarif()">✕</button>` : ''}</td></tr>`).join('');
+  ujiTarif();
+}
+function ujiTarif() {
+  const k = num($('fUji').value); if (k === null) { $('fUjiOut').textContent = ''; return; }
+  const c = kiraCaj(k, tEdit);
+  $('fUjiOut').innerHTML = (c.rows.map(x => `${x.label}: ${x.unit} × RM${x.kadar.toFixed(2)} = ${rm(x.caj)}`).join('<br>') || 'Percuma') + `<br><b>Jumlah: ${rm(c.total)}</b>`;
+}
+$('fUji').oninput = ujiTarif;
+$('fTambah').onclick = () => { const last = tEdit[tEdit.length - 1]; if (last.had === null) last.had = last.dari + 100; tEdit.push({ dari: 0, had: null, kadar: last.kadar }); drawTarif(); };
+$('fReset').onclick = () => { tEdit = DEFAULT_TARIF.blok.map(t => ({ ...t })); $('fHigh').value = DEFAULT_TARIF.high; drawTarif(); };
+$('fSimpan').onclick = () => {
+  for (let i = 0; i < tEdit.length - 1; i++) if (tEdit[i].had === null || tEdit[i].had <= tEdit[i].dari) return toast('Had atas blok ' + (i + 1) + ' tidak sah');
+  if (!dbReady) return toast('Tiada sambungan');
+  db.ref(ekBase() + 'tarif').set({ high: num($('fHigh').value) || 450, blok: tEdit.map(t => ({ dari: t.dari, had: t.had, kadar: t.kadar })) })
+    .then(() => toast('✓ Tarif disimpan'), e => toast('Gagal: ' + e.message));
+};
+
+/* ================= MULA ================= */
+['rBulan', 'mBulan', 'sBulan'].forEach(id => $(id).value = thisMonth());
+if (new URLSearchParams(location.search).get('unit')) showPage('rekod');
+initFirebase();
+  </script>
+</body>
+</html>
