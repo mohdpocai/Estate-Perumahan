@@ -1,6 +1,11 @@
 /* Shared core for kerosakan.html and ringkasan.html: Firebase, login, layouts, photos, defect records. */
-function toggleNavDd(ev) { ev.stopPropagation(); document.getElementById('navDdMenu').classList.toggle('open'); }
-document.addEventListener('click', () => { const m = document.getElementById('navDdMenu'); if (m) m.classList.remove('open'); });
+function toggleSearch(force) {
+  const bar = document.getElementById('searchBar'), inp = document.getElementById('headerSearch'), btn = document.getElementById('btnSearch');
+  const open = force === undefined ? !bar.classList.contains('open') : force;
+  bar.classList.toggle('open', open); btn.classList.toggle('on', open);
+  if (open) inp.focus();
+  else if (inp.value) { inp.value = ''; onSearchInput(); }
+}
 const MAIN_URL = 'index.html';
 document.querySelectorAll('a[data-main]').forEach(a => { a.href = MAIN_URL + a.getAttribute('data-main'); });
     const firebaseConfig = {

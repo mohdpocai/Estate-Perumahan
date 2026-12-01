@@ -10,7 +10,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <link rel="stylesheet" href="shared.css?v=6">
+  <link rel="stylesheet" href="shared.css?v=7">
 </head>
 <body>
 
@@ -31,27 +31,23 @@
     <header id="app-header">
       <div class="brand"><span class="logo">LP2</span><span class="brand-text">Pengurusan Rumah Pekerja</span></div>
       <select id="layoutSelect" onchange="changeLayout(this.value)" title="Pilih layout"></select>
-      <div class="nav-dd">
-        <button class="nav-dd-btn" onclick="toggleNavDd(event)"><span>📊 Ringkasan</span> ▾</button>
-        <div class="nav-dd-menu" id="navDdMenu">
-          <a href="kerosakan.html">⚠️ Kerosakan <span class="tab-count" id="defectCount">0</span></a>
-          <a class="active" href="ringkasan.html">📊 Ringkasan</a>
-          <a href="elektrik.html">⚡ Elektrik</a>
-          <hr>
-          <div class="dd-sub">Pengurusan rumah</div>
-          <a data-main="#list" href="#">📋 Senarai</a>
-          <a data-main="#map" href="#">🗺️ Pelan</a>
-        </div>
-      </div>
-      <input type="text" id="headerSearch" placeholder="Cari pekerja, bangunan atau kerosakan..." oninput="onSearchInput()">
+      <button class="icon-btn" type="button" id="btnSearch" onclick="toggleSearch()" title="Cari">🔍</button>
       <span id="syncStatus">...</span>
       <button class="icon-btn" onclick="doLogout()" title="Log Keluar">⎋</button>
     </header>
+    <nav class="nav-tabs" id="navTabs">
+      <a class="nav-tab" data-main="#list" href="#">📋 Senarai</a>
+      <a class="nav-tab" data-main="#map" href="#">🗺️ Pelan</a>
+      <a class="nav-tab" href="kerosakan.html">⚠️ Kerosakan <span class="tab-count" id="defectCount">0</span></a>
+      <a class="nav-tab active" href="ringkasan.html">📊 Ringkasan</a>
+      <a class="nav-tab" href="elektrik.html">⚡ Elektrik</a>
+    </nav>
+    <div class="search-bar" id="searchBar"><input type="text" id="headerSearch" placeholder="Cari pekerja, bangunan atau kerosakan..." oninput="onSearchInput()"></div>
 
     <div id="summaryView" class="page-view"><div id="summaryScroll"></div></div>
   </div>
 
-  <script src="shared.js?v=5"></script>
+  <script src="shared.js?v=6"></script>
   <script>
 const COND = { ganti: 'Perlu Diganti / Rosak', rosak: 'Rosak' };
 
