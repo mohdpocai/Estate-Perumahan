@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <link rel="stylesheet" href="shared.css?v=9">
+  <link rel="stylesheet" href="shared.css?v=10">
   <style>
     #ekView{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .ek-tabs{display:flex;background:var(--sf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -80,14 +80,10 @@
     .ek-mi.pend{background:#F8FAFC;border-style:dashed}.ek-mi.pend b{color:var(--mut)}
     .ek-mi.hi{border-left:4px solid #F59E0B}
     @media (max-width:760px){
-      .ek-wrap{padding:10px 10px calc(84px + env(safe-area-inset-bottom))}
+      .ek-wrap{padding:10px 10px 24px}
       .ek-card{padding:12px}
-      .ek-tabs{position:fixed;left:0;right:0;bottom:0;top:auto;border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -4px 14px rgba(15,23,42,.08);padding-bottom:env(safe-area-inset-bottom);z-index:60}
-      .ek-tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;font-size:11px;border-bottom:0;border-top:3px solid transparent;min-height:58px}
-      .ek-tabs button.on{border-top-color:#E8A317;border-bottom:0}
-      .ek-tabs .ic{display:block;font-size:20px;line-height:1}
-      .ek-savebar{bottom:calc(58px + env(safe-area-inset-bottom));margin:0 -12px -12px;padding:10px 12px 12px}
-      .ek-toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+      .ek-savebar{bottom:0;margin:0 -12px -12px;padding:10px 12px 12px}
+      .ek-toast{bottom:calc(76px + env(safe-area-inset-bottom))}
       .ek-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
       .ek-bar>div{min-width:0}
       .ek-bar .ek-btn{min-height:44px}
@@ -112,7 +108,7 @@
     @media print{
       body{overflow:visible!important;height:auto}
       #app-container{height:auto}
-      #app-header,.ek-tabs,.ek-bar,.noprint,.ek-toast{display:none!important}
+      #app-header,.nav-tabs,.search-bar,.ek-tabs,.ek-bar,.noprint,.ek-toast{display:none!important}
       #ekView{overflow:visible}
       .ek-page{display:none!important} #pg-ringkasan{display:block!important}
       .printhead{display:block}
@@ -121,7 +117,7 @@
     }
   </style>
 </head>
-<body class="page-ek">
+<body>
 
   <div id="login-overlay">
     <div class="login-box">
