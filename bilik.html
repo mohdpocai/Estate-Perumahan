@@ -26,6 +26,16 @@
 .btn-wa{width:100%;background:#16A34A;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer}
 .btn-save{width:100%;background:#1D4ED8;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer}
 .btn-share{width:100%;background:#fff;color:#16A34A;border:2px solid #16A34A;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
+.ek-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ek-grid label,.ek-photo-btn{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:4px}
+.ek-grid input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:18px;font-weight:700;background:#fff}
+.ek-res{display:flex;gap:10px;margin:10px 0;background:var(--nav);color:#fff;border-radius:12px;padding:12px 14px;justify-content:space-between}
+.ek-res small{display:block;opacity:.8;font-size:11px}.ek-res b{font-size:20px}
+.ek-err{background:#FEE2E2;color:#991B1B;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+.ek-warn{background:#FEF3C7;color:#92400E;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+.ek-ok{background:#DCFCE7;color:#166534;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+.ek-photo-btn{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;cursor:pointer;margin-top:4px}
+.ek-photo{display:none;max-width:100%;max-height:180px;border-radius:10px;margin-top:8px}
 .room-hint{font-size:11px;color:var(--mut);margin-top:8px;line-height:1.5}
 .item-row .item-header{min-height:28px}
 </style>
@@ -71,7 +81,7 @@
   </div>
 
   <script src="shared.js?v=7"></script>
-  <script src="config.js?v=1"></script>
+  <script src="config.js?v=2"></script>
   <script>
     /* ===== which room this page is for (from the QR code) ===== */
     const QS = new URLSearchParams(location.search);
@@ -385,27 +395,149 @@
         </div>
         <div class="door-card">${renderChecklistSection(item.id, di, door, 'checklist', 'checklist-title', 'Rekod Kelengkapan & Penggantian:', ITEMS_CHECKLIST)}</div>
         <div class="door-card">${renderChecklistSection(item.id, di, door, 'defects', 'checklist-title-defect', '⚠️ Senarai Semak Kerosakan:', DEFECT_CHECKLIST)}</div>
+        <div class="door-card" id="ekCard"></div>
         <div class="door-card room-send">
           <button class="btn-wa" type="button" onclick="sendRoomWhatsApp()">💾💬 Simpan &amp; Hantar ke WhatsApp</button>
           <div class="room-save js-save-state" style="margin:6px 0 10px;">${escapeHTML(saveInfo)}</div>
-          <div class="room-hint">Butang hijau menyimpan rekod kemudian membuka kongsi: pilih WhatsApp dan penerima, gambar dilampirkan. </div>
+          <div class="room-hint">Butang hijau menyimpan rekod (termasuk bacaan elektrik) kemudian membuka kongsi: pilih WhatsApp dan penerima, gambar dilampirkan. </div>
         </div>`;
+      renderEk();
       loadMissingPhotos();
     }
     document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) renderRoom(false); }, 0));
+
+
+    /* ===================== ELEKTRIK (kWh) =====================
+       Saved at layouts/<l>/elektrik/bacaan/<YYYY-MM>/<buildingId>__<door>, the same record the Elektrik page uses. */
+    const EK_DEFAULT = { high: 450, blok: [{ dari: 0, had: 200, kadar: 0 }, { dari: 200, had: 300, kadar: 0.35 }, { dari: 300, had: 400, kadar: 0.45 }, { dari: 400, had: null, kadar: 0.55 }] };
+    const EK_MONTH = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
+    const EKS = { tarif: undefined, meter: undefined, cur: undefined, prev: undefined, err: false };
+    let ekForm = { lepas: '', kini: '', foto: '', dirty: false, ready: false, saved: '' };
+    const ekNum = v => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+    const ekR2 = n => Math.round(n * 100) / 100;
+    const ekRm = n => 'RM ' + (Number(n) || 0).toFixed(2);
+    const ekUnit = () => Q_BUILDING + '__' + Q_DOOR;
+    function ekTarif() { const t = EKS.tarif; return (t && t.blok && t.blok.length) ? t : EK_DEFAULT; }
+    function ekCaj(kwh) {
+      let total = 0;
+      if (!(kwh > 0)) return 0;
+      ekTarif().blok.forEach(t => {
+        const atas = (t.had === null || t.had === '' || t.had === undefined) ? Infinity : Number(t.had);
+        const u = Math.max(0, Math.min(kwh, atas) - Number(t.dari));
+        if (u > 0) total += ekR2(u * Number(t.kadar));
+      });
+      return ekR2(total);
+    }
+    function ekCalc() {
+      const lepas = ekNum(ekForm.lepas), kini = ekNum(ekForm.kini);
+      let kwh = 0, msg = '', valid = false;
+      if (lepas !== null && kini !== null) {
+        kwh = ekR2(kini - lepas);
+        if (kwh < 0) { msg = '<div class="ek-err">Bacaan kini lebih rendah daripada bacaan lepas. Semak semula.</div>'; kwh = 0; }
+        else { valid = true; if (kwh > (Number(ekTarif().high) || 450)) msg = '<div class="ek-warn">Penggunaan melebihi ' + (Number(ekTarif().high) || 450) + ' kWh. Sila semak bacaan.</div>'; }
+      }
+      return { lepas, kini, kwh, amaun: ekCaj(kwh), valid, msg };
+    }
+    function ekInitForm() {
+      if (ekForm.ready || ekForm.dirty) return;
+      if (EKS.cur === undefined || EKS.meter === undefined || EKS.prev === undefined) return;
+      const ex = EKS.cur;
+      const awal = EKS.meter && ekNum(EKS.meter.bacaanAwal) !== null ? EKS.meter.bacaanAwal : '';
+      ekForm.lepas = ex ? (ex.bacaanLepas ?? '') : (EKS.prev !== null ? EKS.prev : awal);
+      ekForm.kini = ex ? (ex.bacaanKini ?? '') : '';
+      ekForm.ready = true;
+    }
+    function ekUpdateLive() {
+      const c = ekCalc();
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerHTML = v; };
+      set('ekKwh', c.kwh + ' kWh'); set('ekRm', ekRm(c.amaun)); set('ekMsg', c.msg);
+    }
+    function ekInput(field, v) { ekForm[field] = v; ekForm.dirty = true; ekUpdateLive(); }
+    function ekPhoto(inp) {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = ev => { ekForm.foto = ev.target.result; ekForm.dirty = true; const im = document.getElementById('ekFotoPrev'); if (im) { im.src = ekForm.foto; im.style.display = 'block'; } };
+      rd.readAsDataURL(f);
+    }
+    function renderEk() {
+      const host = document.getElementById('ekCard'); if (!host) return;
+      const c0 = roomCtx();
+      if (EKS.err) { host.innerHTML = '<div class="checklist-title">⚡ Rekod Elektrik (kWh):</div><div class="room-hint">Rekod elektrik belum diaktifkan untuk halaman ini. Hubungi penyelia.</div>'; return; }
+      ekInitForm();
+      const ex = EKS.cur, m = EKS.meter || {};
+      const c = ekCalc();
+      const ready = ekForm.ready;
+      host.innerHTML = `
+        <div class="checklist-title">⚡ Rekod Elektrik (kWh): ${escapeHTML(new Date().toLocaleDateString('ms-MY', { month: 'long', year: 'numeric' }))}</div>
+        ${m.noMeter ? `<div class="room-hint" style="margin:0 0 8px;">No. meter: <b>${escapeHTML(m.noMeter)}</b></div>` : ''}
+        ${ex ? `<div class="ek-ok">✔ Sudah direkod bulan ini: ${escapeHTML(String(ex.bacaanKini))} kWh. Simpan semula akan mengemaskini.</div>` : ''}
+        ${ready ? `
+        <div class="ek-grid">
+          <div><label>Bacaan lepas (kWh)</label><input type="number" inputmode="decimal" step="any" value="${escapeHTML(String(ekForm.lepas))}" oninput="ekInput('lepas', this.value)"></div>
+          <div><label>Bacaan kini (kWh)</label><input type="number" inputmode="decimal" step="any" placeholder="Bacaan baru" value="${escapeHTML(String(ekForm.kini))}" oninput="ekInput('kini', this.value)" class="ek-big"></div>
+        </div>
+        <div class="ek-res"><div><small>Penggunaan</small><b id="ekKwh">${c.kwh} kWh</b></div><div><small>Caj</small><b id="ekRm">${ekRm(c.amaun)}</b></div></div>
+        <div id="ekMsg">${c.msg}</div>
+        <label class="ek-photo-btn">📸 Gambar meter (pilihan)<input type="file" accept="image/*" capture="environment" onchange="ekPhoto(this)" style="display:none"></label>
+        <img id="ekFotoPrev" class="ek-photo" alt="" ${ekForm.foto ? `src="${ekForm.foto}" style="display:block"` : ''}>
+        <div class="room-hint">Disimpan bersama bila anda tekan butang hijau di bawah.</div>` : '<div class="room-hint">Memuatkan bacaan lepas…</div>'}`;
+    }
+    function renderEkSoft() {
+      const host = document.getElementById('ekCard'); if (!host) return;
+      const a = document.activeElement;
+      if (a && host.contains(a) && a.tagName === 'INPUT' && a.type !== 'file') return;   // never redraw under the keyboard
+      renderEk();
+    }
+    function ekReadyToSave() { const c = ekCalc(); return c.valid && ekForm.ready && c.kini !== null; }
+    async function saveEk() {
+      if (!dbReady || EKS.err || !ekReadyToSave()) return null;
+      const c = ekCalc(), cx = roomCtx(); if (!cx) return null;
+      let gambar = EKS.cur && EKS.cur.gambar ? EKS.cur.gambar : '';
+      if (ekForm.foto) { gambar = await storeNewPhoto(ekForm.foto); ekForm.foto = ''; }
+      const m = EKS.meter || {};
+      const label = cx.door.label && cx.door.label.trim() ? cx.door.label.trim() : 'Pintu ' + (cx.di + 1);
+      const rec = {
+        bangunan: cx.item.name || 'Rumah Pekerja', pintu: label, penghuni: (cx.door.nama || '').trim(), noMeter: m.noMeter || '',
+        bacaanLepas: c.lepas, bacaanKini: c.kini, kwh: c.kwh, amaun: c.amaun, gambar,
+        tarikh: new Date().toISOString(), direkodOleh: 'QR bilik'
+      };
+      await db.ref('layouts/' + Q_LAYOUT + '/elektrik/bacaan/' + EK_MONTH + '/' + ekUnit()).set(rec);
+      ekForm.dirty = false;
+      return rec;
+    }
+    function ekReportText(rec) {
+      if (!rec) return '';
+      return '\n\n⚡ *Elektrik* (' + EK_MONTH + ')\nBacaan: ' + rec.bacaanLepas + ' → ' + rec.bacaanKini + ' kWh\nPenggunaan: ' + rec.kwh + ' kWh • ' + ekRm(rec.amaun) +
+        (rec.gambar ? '\n📷 ' + new URL('gambar.html?p=' + encodeURIComponent(rec.gambar), location.href).href : '');
+    }
+    function startEkSync() {
+      const eb = 'layouts/' + Q_LAYOUT + '/elektrik/';
+      const on = (path, key) => db.ref(path).on('value', sn => { EKS[key] = sn.val(); renderEkSoft(); }, () => { EKS.err = true; renderEkSoft(); });
+      on(eb + 'tarif', 'tarif');
+      on(eb + 'meter/' + ekUnit(), 'meter');
+      on(eb + 'bacaan/' + EK_MONTH + '/' + ekUnit(), 'cur');
+      const months = [], d = new Date();
+      for (let i = 1; i <= 12; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); months.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+      Promise.all(months.map(mo => db.ref(eb + 'bacaan/' + mo + '/' + ekUnit()).once('value').then(sn => sn.val(), () => null)))
+        .then(list => { const hit = list.find(v => v && ekNum(v.bacaanKini) !== null); EKS.prev = hit ? ekNum(hit.bacaanKini) : null; renderEkSoft(); });
+    }
 
     /* ===================== WHATSAPP ===================== */
     function roomReport() {
       const c = roomCtx();
       return c ? buildRoomReport(c.item, c.door, c.di, layouts[Q_LAYOUT] || '') : null;
     }
-    function sendRoomWhatsApp() {
+    async function sendRoomWhatsApp() {
       const r = roomReport();
       if (!r) return;
-      if (!r.count) { alert('Belum ada rekod untuk dihantar. Tandakan barang atau kerosakan dahulu.'); return; }
+      const hasEk = ekReadyToSave();
+      if (!r.count && !hasEk) { alert('Belum ada rekod untuk dihantar. Tandakan barang, kerosakan atau isi bacaan elektrik dahulu.'); return; }
       saveNow();
-      if (navigator.share) { shareRoomWithPhotos(true); return; }   /* phone: share sheet with the real pictures */
-      openWhatsApp(r.text);
+      let ek = null;
+      try { ek = hasEk ? await saveEk() : null; } catch (err) { alert('Gagal simpan bacaan elektrik: ' + err.message); }
+      const text = r.text + ekReportText(ek);
+      if (navigator.share) { shareRoomWithPhotos(true, text, ek); return; }   /* phone: share sheet with the real pictures */
+      openWhatsApp(text);
     }
     /* share with the real pictures attached (phone share sheet: choose WhatsApp, then the contact) */
     async function photoFile(g, i) {
@@ -415,18 +547,18 @@
       const blob = await (await fetch(uri)).blob();
       return new File([blob], 'gambar' + (i + 1) + '.jpg', { type: blob.type || 'image/jpeg' });
     }
-    async function shareRoomWithPhotos(saved) {
+    async function shareRoomWithPhotos(saved, text, ek) {
       const r = roomReport();
       if (!r) return;
-      if (!r.count) { alert('Belum ada rekod untuk dihantar. Tandakan barang atau kerosakan dahulu.'); return; }
-      if (!saved) saveNow();
-      const data = { title: 'Laporan Bilik', text: r.text };
+      if (!saved) { saveNow(); try { ek = ekReadyToSave() ? await saveEk() : null; } catch (err) { /* sent without it */ } text = r.text + ekReportText(ek); }
+      const data = { title: 'Laporan Bilik', text: text || r.text };
       try {
         const files = [];
-        for (const g of r.photoIds.slice(0, 10)) { const f = await photoFile(g, files.length); if (f) files.push(f); }
+        const ids = r.photoIds.concat(ek && ek.gambar ? [ek.gambar] : []);
+        for (const g of ids.slice(0, 10)) { const f = await photoFile(g, files.length); if (f) files.push(f); }
         if (files.length && navigator.canShare && navigator.canShare({ files })) data.files = files;
       } catch (err) { /* share without pictures */ }
-      try { await navigator.share(data); } catch (err) { if (err && err.name !== 'AbortError') openWhatsApp(r.text); }
+      try { await navigator.share(data); } catch (err) { if (err && err.name !== 'AbortError') openWhatsApp(data.text); }
     }
 
     /* ===================== CONNECTION (no login: anonymous access, this room only) ===================== */
@@ -453,6 +585,7 @@
       listen(b + '/id', 'bid');
       listen(b + '/name', 'name');
       listen(b + '/doors/' + Q_DOOR, 'door');
+      startEkSync();
     }
     function initFirebase() {
       firebase.initializeApp(firebaseConfig);

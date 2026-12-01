@@ -26,6 +26,7 @@ In the building detail window, a bar of door chips at the top (Ringkasan, then e
 Open a building (Senarai or Pelan) → go to a door → **📱 Kod QR bilik ini** to show, **Cetak**, **Simpan gambar** or **Salin pautan**. On the first page of the building window, **Cetak QR semua bilik** prints one A4 sheet of labels (door name + QR) to stick on each door.
 
 - Link format: `bilik.html?l=<layoutId>&b=<buildingId>&d=<door number, from 0>`. It uses the address the main app was opened on, so open the app from the GitHub Pages address before printing.
+- **Rekod Elektrik (kWh) on the QR page**: a card below the checklists records this room's reading for the current month (same record the Elektrik page uses). Bacaan lepas is filled from last month (or the meter's bacaan awal). It is saved by the green button and added to the WhatsApp report. Needs the `elektrik` rules in `firebase-rules.json` to be published.
 - **No login on the QR page.** It signs in anonymously (Firebase Anonymous sign-in) and shows only that one room: Rekod Kelengkapan and Senarai Semak Kerosakan, plus **Hantar rekod ke WhatsApp**. There are no links, no menu and no logout, so there is nowhere else to go.
 - **Rekod Kelengkapan uses two tick boxes per item**: "Bagus" or "Perlu Diganti / Rosak". Ticking one switches the other off; the date and photo fields appear once ticked.
 - Anonymous sessions are refused by `index.html`, `kerosakan.html` and `ringkasan.html` (they sign it out and show the login window), so a QR session can never open the main app.
