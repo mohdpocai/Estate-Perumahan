@@ -358,8 +358,8 @@ def make_pdf(data, month, c=None, photos=None):
             cache[pid] = None; stats['missing'] += 1; return None
         try:
             raw = base64.b64decode(uri.split(',', 1)[1] if uri.startswith('data:') else uri)
-            im = PILImage.open(io.BytesIO(raw)).convert('RGB'); im.thumbnail((900, 900))
-            b = io.BytesIO(); im.save(b, 'JPEG', quality=72); b.seek(0)
+            im = PILImage.open(io.BytesIO(raw)).convert('RGB'); im.thumbnail((700, 700))
+            b = io.BytesIO(); im.save(b, 'JPEG', quality=65); b.seek(0)
             w, h = im.size; k = min(62 * mm / w, 46 * mm / h)
             cache[pid] = Image(b, width=w * k, height=h * k); stats['shown'] += 1
         except Exception:

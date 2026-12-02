@@ -801,7 +801,7 @@ body.stale #app-header::after{content:"";position:absolute;left:0;right:0;bottom
       if (!g) return '';
       return g.startsWith('data:') ? g : (photoCache[g] || '');
     }
-    function compressImage(dataUri, maxDim = 1024, quality = 0.6) {
+    function compressImage(dataUri, maxDim = 800, quality = 0.5) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
@@ -811,7 +811,13 @@ body.stale #app-header::after{content:"";position:absolute;left:0;right:0;bottom
           c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
           let out = c.toDataURL('image/jpeg', quality);
-          if (out.length > 300000) out = c.toDataURL('image/jpeg', 0.45);
+          if (out.length > 110000) out = c.toDataURL('image/jpeg', 0.4);
+          if (out.length > 110000) {   // still large: shrink once more
+            const s2 = 0.8, c2 = document.createElement('canvas');
+            c2.width = Math.round(w * s2); c2.height = Math.round(h * s2);
+            c2.getContext('2d').drawImage(img, 0, 0, c2.width, c2.height);
+            out = c2.toDataURL('image/jpeg', 0.4);
+          }
           resolve(out);
         };
         img.onerror = () => reject(new Error('Gambar tidak sah'));
