@@ -229,3 +229,9 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
 .nav-tab .ic{font-size:21px}
 .nav-tab.active{background:none;color:var(--nav);border-top-color:#E8A317}
 .nav-tab .tab-count{margin-left:2px}
+
+/* ===== instant start: cached data is shown read-only until the live data arrives ===== */
+body.stale .page-view,body.stale #ekView{pointer-events:none}
+#app-header{position:relative}
+body.stale #app-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#38BDF8,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:stale-bar 1s linear infinite}
+@keyframes stale-bar{from{background-position:-50% 0}to{background-position:150% 0}}

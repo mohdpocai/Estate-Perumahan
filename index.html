@@ -729,6 +729,7 @@ body.stale #app-header::after{content:"";position:absolute;left:0;right:0;bottom
         lastLogJson = {};
         Object.keys(defectLog).forEach(id => { lastLogJson[id] = stableJson(recordCore(defectLog[id])); });
         logLoaded = true;
+        cacheWrite('log_' + layoutAtStart, defectLog);
         backfillLog();
         if (typeof onLogChanged === 'function') onLogChanged();
       }, err => console.error('defectLog: ' + err.message));

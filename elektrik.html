@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <link rel="stylesheet" href="shared.css?v=10">
+  <link rel="stylesheet" href="shared.css?v=11">
   <style>
     #ekView{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .ek-tabs{display:flex;background:var(--sf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -249,7 +249,7 @@
   </div>
   <div class="ek-toast" id="toast"></div>
 
-  <script src="shared.js?v=7"></script>
+  <script src="shared.js?v=8"></script>
   <script>
 /* ==================== ELEKTRIK (kWh) ====================
    Data Firebase (setiap layout):
@@ -258,6 +258,7 @@
      layouts/<l>/elektrik/bacaan/<YYYY-MM>/<unit> bacaan sebulan
    <unit> = <buildingId>__<nombor pintu dari 0>, sama seperti QR bilik. */
 
+const NEEDS_EK = true;   // shared.js: also wait for the electricity data before leaving the cached view
 const DEFAULT_TARIF = { high: 450, blok: [
   { dari: 0,   had: 200,  kadar: 0    },
   { dari: 200, had: 300,  kadar: 0.35 },
@@ -320,19 +321,22 @@ function bacaanLepas(u, bulan) {
 /* ---------- Firebase elektrik ---------- */
 function attachEkListener() {
   if (!dbReady) {   // log keluar
+    if (staleMode) return;   // paparan salinan lama sedang ditunjukkan
     if (ekLayout && db) db.ref('layouts/' + ekLayout + '/elektrik').off();
     ekLayout = null; ekLoaded = false; EK = { tarif: DEFAULT_TARIF, meter: {}, bacaan: {} };
     return;
   }
   if (!db || !currentLayoutId || ekLayout === currentLayoutId) return;
   if (ekLayout) db.ref('layouts/' + ekLayout + '/elektrik').off();
-  ekLayout = currentLayoutId; ekLoaded = false; EK = { tarif: DEFAULT_TARIF, meter: {}, bacaan: {} };
+  ekLayout = currentLayoutId; ekLoaded = false; if (!staleMode) EK = { tarif: DEFAULT_TARIF, meter: {}, bacaan: {} };
   const at = currentLayoutId;
   db.ref(ekBase()).on('value', snap => {
     if (at !== currentLayoutId) return;
     const v = snap.val() || {};
     EK = { tarif: v.tarif || DEFAULT_TARIF, meter: v.meter || {}, bacaan: v.bacaan || {} };
     ekLoaded = true;
+    cacheWrite('ek_' + at, v);
+    staleCheck();
     renderPage();
   }, err => toast('Ralat baca elektrik: ' + err.message));
 }

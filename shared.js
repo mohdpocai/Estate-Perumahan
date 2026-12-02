@@ -149,7 +149,8 @@ function createDefaultDoor() {
     function attachLogListener() {
       if (listeningLogLayoutId && db) db.ref('layouts/' + listeningLogLayoutId + '/defectLog').off();
       listeningLogLayoutId = currentLayoutId;
-      defectLog = {}; lastLogJson = {}; logLoaded = false;
+      if (!staleMode) { defectLog = {}; lastLogJson = {}; }
+      logLoaded = false;
       const layoutAtStart = currentLayoutId;
       db.ref('layouts/' + currentLayoutId + '/defectLog').on('value', snap => {
         if (layoutAtStart !== currentLayoutId) return;
@@ -157,6 +158,8 @@ function createDefaultDoor() {
         lastLogJson = {};
         Object.keys(defectLog).forEach(id => { lastLogJson[id] = stableJson(recordCore(defectLog[id])); });
         logLoaded = true;
+        cacheWrite('log_' + layoutAtStart, defectLog);
+        staleCheck();
         backfillLog();
         if (typeof onLogChanged === 'function') onLogChanged();
       }, err => console.error('defectLog: ' + err.message));
@@ -283,6 +286,38 @@ function createDefaultDoor() {
     function doLogout() { firebase.auth().signOut(); }
 
 
+/* ===================== INSTANT START (last data shown, read-only, while the live data loads) ===================== */
+let staleMode = false;
+const CACHE_KEY = id => 'lp2_cache_v1_' + id;
+function cacheWrite(id, val) { try { localStorage.setItem(CACHE_KEY(id), JSON.stringify(val)); } catch (e) { /* storage full */ } }
+function cacheRead(id) { try { return JSON.parse(localStorage.getItem(CACHE_KEY(id)) || 'null'); } catch (e) { return null; } }
+function cacheClearAll() { try { Object.keys(localStorage).filter(k => k.startsWith('lp2_cache_v1_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+function staleCheck() {   // the screen becomes live again once everything it shows has arrived
+  if (!staleMode) return;
+  if (elementsLoaded && logLoaded && (typeof NEEDS_EK === 'undefined' || (typeof ekLoaded !== 'undefined' && ekLoaded))) {
+    staleMode = false; document.body.classList.remove('stale');
+  }
+}
+function renderFromCache() {
+  if (!currentLayoutId) return;
+  const val = cacheRead(currentLayoutId);
+  if (!val) return;
+  try {
+    const els = Object.keys(val).map(k => normalizeElement(val[k])).sort((a, b) => idTime(a.id) - idTime(b.id));
+    if (!els.length) return;
+    const log = cacheRead('log_' + currentLayoutId), ek = typeof NEEDS_EK !== 'undefined' ? cacheRead('ek_' + currentLayoutId) : {};
+    if (log === null || ek === null) { elements = []; return; }          // this page needs data that was never cached: wait for the live data instead
+    elements = els;
+    layouts = cacheRead('_names') || {};
+    if (layouts[currentLayoutId]) renderLayoutSelect();
+    defectLog = log; lastLogJson = {};
+    if (typeof NEEDS_EK !== 'undefined') EK = { tarif: ek.tarif || DEFAULT_TARIF, meter: ek.meter || {}, bacaan: ek.bacaan || {} };
+    elementsLoaded = true; staleMode = true;
+    document.body.classList.add('stale');
+    renderPage();
+  } catch (e) { staleMode = false; document.body.classList.remove('stale'); }
+}
+
 /* ===================== CLOUD SYNC ===================== */
 function startCloudSync() {
   dbReady = true;
@@ -291,6 +326,7 @@ function startCloudSync() {
     layouts = snap.val() || {};
     const ids = Object.keys(layouts);
     if (!ids.length) { renderPage(); return; }
+    cacheWrite('_names', layouts);
     if (typeof FIXED_LAYOUT === 'string' && FIXED_LAYOUT) {
       // opened from a QR code: always use that layout, and never remember it as the user's own choice
       currentLayoutId = FIXED_LAYOUT;
@@ -308,14 +344,17 @@ function attachElementsListener() {
   if (listeningLayoutId) db.ref('layouts/' + listeningLayoutId + '/elements').off();
   listeningLayoutId = currentLayoutId;
   attachLogListener();
-  elements = []; lastSaved = {}; elementsLoaded = false;
+  if (!staleMode) { elements = []; elementsLoaded = false; }
+  lastSaved = {};
   renderPage();
   db.ref('layouts/' + currentLayoutId + '/elements').on('value', snap => {
     const val = snap.val() || {};
+    cacheWrite(currentLayoutId, val);
     elements = Object.keys(val).map(k => normalizeElement(val[k])).sort((a, b) => idTime(a.id) - idTime(b.id));
     lastSaved = {};
     elements.forEach(e => { lastSaved[e.id] = JSON.stringify(e); });
     elementsLoaded = true;
+    staleCheck();
     backfillLog();
     renderPage();
   }, err => alert('Tiada kebenaran membaca data: ' + err.message));
@@ -352,6 +391,7 @@ function changeLayout(id) {
 }
 
 function initFirebase() {
+  renderFromCache();
   firebase.initializeApp(firebaseConfig);
   db = firebase.database();
   firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});   // stay signed in on this phone across pages and restarts
@@ -361,6 +401,7 @@ function initFirebase() {
       document.getElementById('login-overlay').style.display = 'none';
       startCloudSync();
     } else {
+      cacheClearAll(); staleMode = false; document.body.classList.remove('stale');
       stopCloudSync();
       document.getElementById('login-overlay').style.display = 'flex';
     }
