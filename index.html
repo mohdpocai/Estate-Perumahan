@@ -320,6 +320,14 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
 .nav-tab .ic{font-size:21px}
 .nav-tab.active{background:none;color:var(--nav);border-top-color:#E8A317}
 .nav-tab .tab-count{margin-left:2px}
+
+/* ===== instant start: cached data is shown read-only until the live data arrives ===== */
+body.stale #listView,body.stale #mapView,body.stale #canvas-container{pointer-events:none}
+body.stale #app-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#38BDF8,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:stale-bar 1s linear infinite}
+#app-header{position:relative}
+@keyframes stale-bar{from{background-position:-50% 0}to{background-position:150% 0}}
+#listScroll .building-card{animation:card-in .18s ease-out both}
+@keyframes card-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -869,6 +877,7 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
         layouts = snap.val() || {};
         const ids = Object.keys(layouts);
         if (!ids.length) { migrateLegacyIfEmpty(); return; }
+        cacheWrite('_names', layouts);
         if (!currentLayoutId || !layouts[currentLayoutId]) {
           currentLayoutId = ids[0];
           localStorage.setItem('currentLayoutId_v1', currentLayoutId);
@@ -893,12 +902,15 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
       if (listeningLayoutId) db.ref('layouts/' + listeningLayoutId + '/elements').off();
       listeningLayoutId = currentLayoutId;
       attachLogListener();
-      elements = []; lastSaved = {}; selectedId = null; firstSnapshotHandled = false;
+      if (!staleMode) elements = [];
+      lastSaved = {}; selectedId = null; firstSnapshotHandled = false;
       closeDetailModal();
       resetView();
       renderAll();
       db.ref('layouts/' + currentLayoutId + '/elements').on('value', snap => {
         const val = snap.val() || {};
+        staleMode = false; document.body.classList.remove('stale');
+        cacheWrite(currentLayoutId, val);
         elements = Object.keys(val).map(k => normalizeElement(val[k])).sort((a, b) => idTime(a.id) - idTime(b.id));
         lastSaved = {};
         elements.forEach(e => { lastSaved[e.id] = JSON.stringify(e); });
@@ -1005,6 +1017,7 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
           document.getElementById('login-overlay').style.display = 'none';
           startCloudSync();
         } else {
+          cacheClearAll(); staleMode = false; document.body.classList.remove('stale');
           stopCloudSync();
           document.getElementById('login-overlay').style.display = 'flex';
         }
@@ -2543,9 +2556,31 @@ button,a,select,label,.filter-chip,.door-tab,.building-card,.cond-chip,.item-row
     function toggleMenu(ev) { ev.stopPropagation(); const btn = ev.currentTarget, menu = document.getElementById('mainMenu'); menu.classList.toggle('open'); placeMenu(menu, btn, true); }
     document.addEventListener('click', () => { document.getElementById('mainMenu').classList.remove('open'); });
 
+    /* ===================== INSTANT START (last data shown while the live data loads) =====================
+       The last snapshot of the layout is kept on this phone; it is drawn at once (read-only) and replaced by the live data.
+       It is removed on log out. */
+    const CACHE_KEY = id => 'lp2_cache_v1_' + id;
+    let staleMode = false;
+    function cacheWrite(id, val) { try { localStorage.setItem(CACHE_KEY(id), JSON.stringify(val)); } catch (e) { /* storage full: skip */ } }
+    function cacheClearAll() { try { Object.keys(localStorage).filter(k => k.startsWith('lp2_cache_v1_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+    function renderFromCache() {
+      if (!currentLayoutId) return;
+      try {
+        const raw = localStorage.getItem(CACHE_KEY(currentLayoutId));
+        if (!raw) return;
+        const val = JSON.parse(raw) || {};
+        elements = Object.keys(val).map(k => normalizeElement(val[k])).sort((a, b) => idTime(a.id) - idTime(b.id));
+        if (!elements.length) { elements = []; return; }
+        staleMode = true;
+        document.body.classList.add('stale');
+        try { const nm = JSON.parse(localStorage.getItem('lp2_cache_v1__names') || 'null'); if (nm) { layouts = nm; renderLayoutSelect(); } } catch (e) {}
+        renderAll();
+      } catch (e) { elements = []; staleMode = false; }
+    }
     /* ===================== INIT ===================== */
     updateLockUI();
     switchView(currentView);
+    renderFromCache();
     initFirebase();
   </script>
 </body>
